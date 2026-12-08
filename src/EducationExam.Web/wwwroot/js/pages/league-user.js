@@ -33,6 +33,16 @@
         document.getElementById('statsName').textContent = s.fullName;
         document.getElementById('statsAvatar').innerHTML = ui.avatarHtml(s, 'lg');
         document.getElementById('statsUserName').textContent = s.userName;
+        api.get(`/api/badges/users/${userId}`).then((b) => {
+            const earned = b.badges.filter((x) => x.earned);
+            document.getElementById('badgeSummary').innerHTML =
+                `<i class="bi bi-fire streak-flame me-1"></i>${b.currentStreak} gün seri · en uzun ${b.bestStreak} gün`;
+            document.getElementById('badgeList').innerHTML = earned.length
+                ? earned.map((x) => `<span class="d-inline-flex align-items-center gap-2" title="${esc(x.description)}">
+                    <span class="badge-medal sm bm-${esc(x.color)}"><i class="bi bi-${esc(x.icon)}"></i></span><span class="small fw-semibold">${esc(x.name)}</span></span>`).join('')
+                : '<span class="small text-body-secondary">Henüz rozet yok.</span>';
+            document.getElementById('badgeCard').classList.remove('d-none');
+        }).catch(() => { /* optional */ });
         document.getElementById('periodCards').innerHTML =
             periodCard('Bu hafta', s.weekly) + periodCard('Bu ay', s.monthly) + periodCard('Tüm zamanlar', s.allTime);
 

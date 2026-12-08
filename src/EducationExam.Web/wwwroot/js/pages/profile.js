@@ -74,5 +74,19 @@
         });
         $('avatarRemove').addEventListener('click', (e) => remove(e.currentTarget));
         bindTheme(user);
+        loadBadges();
     });
+
+    async function loadBadges() {
+        const grid = $('badgeGrid');
+        try {
+            const b = await api.get('/api/badges/me');
+            $('badgeSummary').innerHTML =
+                `<i class="bi bi-fire streak-flame me-1"></i>Seri: <strong>${b.currentStreak}</strong> gün · En uzun: <strong>${b.bestStreak}</strong> gün · Çözülen soru: <strong>${ui.formatNumber(b.solvedCount)}</strong>`;
+            grid.innerHTML = b.badges.map(ui.badgeHtml).join('');
+            ui.applyWidths(grid);
+        } catch (e) {
+            grid.innerHTML = `<span class="text-danger small">${ui.escapeHtml(e.message)}</span>`;
+        }
+    }
 })();

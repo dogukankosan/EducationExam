@@ -102,6 +102,57 @@ body.auth-pending main {
 .medal-2 { color: #a8a9ad; font-size: 1.2rem; }
 .medal-3 { color: #b87333; font-size: 1.2rem; }
 
+/* Badges */
+.badge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: .75rem;
+}
+.badge-tile {
+    text-align: center;
+    padding: .75rem .5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+}
+.badge-tile.locked .badge-medal {
+    background-color: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+}
+.badge-tile.locked .fw-semibold {
+    color: var(--bs-secondary-color);
+}
+.badge-medal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    font-size: 1.4rem;
+    color: #fff;
+}
+.badge-medal.sm {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1rem;
+}
+.badge-desc, .badge-foot {
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+.badge-foot { margin-top: .25rem; }
+.bm-warning { background-color: #f59e0b; }
+.bm-orange { background-color: #ea580c; }
+.bm-danger { background-color: #dc2626; }
+.bm-info { background-color: #0891b2; }
+.bm-primary { background-color: #2563eb; }
+.bm-purple { background-color: #7c3aed; }
+.bm-dark { background-color: #374151; }
+.bm-success { background-color: #16a34a; }
+.bm-gold { background-color: #d4a017; }
+.streak-flame { color: #ea580c; }
+.streak-flame.inactive { color: var(--bs-secondary-color); }
+
 /* Admin */
 .tree-indent {
     display: inline-block;

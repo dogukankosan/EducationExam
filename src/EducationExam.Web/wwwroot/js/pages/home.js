@@ -149,8 +149,21 @@
         });
     }
 
+    function renderStreak(b) {
+        const box = document.getElementById('streakBox');
+        const earned = b.badges.filter((x) => x.earned).length;
+        const hint = b.activeToday ? 'Bugün tamam, yarın devam!'
+            : b.currentStreak ? 'Serini korumak için bugün bir sınav çöz.' : 'Bugün bir sınav çözerek seriye başla.';
+        box.innerHTML = `<div class="d-flex align-items-center gap-2 border rounded px-3 py-2">
+            <i class="bi bi-fire fs-3 streak-flame ${b.activeToday ? '' : 'inactive'}"></i>
+            <div><div class="fw-semibold">${b.currentStreak} gün seri <span class="badge text-bg-light border ms-1"><i class="bi bi-award me-1"></i>${earned} rozet</span></div>
+            <div class="small text-body-secondary">${esc(hint)}</div></div></div>`;
+        box.classList.remove('d-none');
+    }
+
     App.onReady(async () => {
         loadRules();
+        api.get('/api/badges/me').then(renderStreak).catch(() => { /* optional */ });
         api.get('/api/league?pageSize=1').then(renderWeekly).catch(() => {
             document.getElementById('weeklySummary').innerHTML = '<p class="text-danger small mb-0">Lig bilgisi alınamadı.</p>';
         });

@@ -258,7 +258,9 @@
         ui.setBusy(button, true);
         try {
             await saveChain;
-            await api.post(`/api/exams/${examId}/finish`);
+            const result = await api.post(`/api/exams/${examId}/finish`);
+            // Shown once on the result page.
+            if (result?.newBadges?.length) sessionStorage.setItem(`ee.newBadges.${examId}`, JSON.stringify(result.newBadges));
             goToResult();
         } catch (e) {
             if (e.status === 409) return goToResult();

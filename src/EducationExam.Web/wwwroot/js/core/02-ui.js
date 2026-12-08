@@ -194,6 +194,22 @@
         });
     }
 
+    /** One badge tile (earned: colored with date; locked: grey with progress). */
+    function badgeHtml(b) {
+        const pct = b.target ? Math.round((b.progress * 100) / b.target) : 0;
+        const foot = b.earned
+            ? `<div class="badge-foot">${formatDate(b.earnedAt)}</div>`
+            : b.target > 1
+                ? `<div class="progress progress-thin mt-1" role="progressbar" aria-label="İlerleme" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+                       <div class="progress-bar" data-width="${pct}"></div></div>
+                   <div class="badge-foot">${formatNumber(b.progress)} / ${formatNumber(b.target)}</div>`
+                : '<div class="badge-foot">Henüz kazanılmadı</div>';
+        return `<div class="badge-tile ${b.earned ? 'earned' : 'locked'}" title="${escapeHtml(b.description)}">
+            <span class="badge-medal bm-${escapeHtml(b.color)}"><i class="bi bi-${escapeHtml(b.icon)}"></i></span>
+            <div class="fw-semibold small mt-2">${escapeHtml(b.name)}</div>
+            <div class="badge-desc">${escapeHtml(b.description)}</div>${foot}</div>`;
+    }
+
     function emptyState(icon, text) {
         return `<div class="text-center text-body-secondary py-4"><i class="bi bi-${icon} fs-2 d-block mb-2"></i>${escapeHtml(text)}</div>`;
     }
@@ -271,6 +287,6 @@
 
     App.ui = {
         escapeHtml, formatDateTime, formatDate, formatNumber, formatDuration, formatClock, examStatusBadge, applyWidths, emptyState,
-        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme, pagerHtml, bindPager, confirmDialog, avatarHtml, examModeBadge, examModeLabel
+        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme, pagerHtml, bindPager, confirmDialog, avatarHtml, examModeBadge, examModeLabel, badgeHtml
     };
 })();

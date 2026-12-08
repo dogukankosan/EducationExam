@@ -30,6 +30,7 @@ public interface IExamService
 public sealed class ExamService(
     IExamRepository exams,
     IMockTemplateRepository mockTemplates,
+    Badges.IBadgeService badgeService,
     ICategoryService categoryService,
     ISettingsService settingsService,
     ICurrentUser currentUser,
@@ -314,9 +315,15 @@ public sealed class ExamService(
             var timedOut = header.ExpiresAt <= now;
             var closed = await exams.FinishAsync(
                 examId, timedOut ? ExamStatus.TimedOut : ExamStatus.Completed, timedOut ? header.ExpiresAt : now, ct);
+            IReadOnlyList<Badges.BadgeDto>? newBadges = null;
             if (closed)
+            {
                 logger.LogInformation("User {UserId} finished exam {ExamId} ({Status})", userId, examId, timedOut ? "TimedOut" : "Completed");
+                newBadges = await badgeService.EvaluateAsync(userId, ct);
+            }
             header = (await exams.GetHeaderAsync(examId, ct))!;
+            var result = await BuildResultAsync(header, ct);
+            return newBadges is { Count: > 0 } ? result with { NewBadges = newBadges } : result;
         }
 
         return await BuildResultAsync(header, ct);
@@ -361,7 +368,10 @@ public sealed class ExamService(
             return false;
 
         if (await exams.FinishAsync(examId, ExamStatus.TimedOut, header.ExpiresAt, ct))
+        {
             logger.LogInformation("Exam {ExamId} of user {UserId} timed out", examId, header.UserId);
+            await badgeService.EvaluateAsync(header.UserId, ct);
+        }
         return true;
     }
 

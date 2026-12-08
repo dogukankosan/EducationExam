@@ -93,6 +93,13 @@ tests/EducationExam.Tests         Unit + integration tests
   - Buttons on the result page and in practice/review feedback
   - Admin: `GET /api/admin/question-reports?status&questionId&page&pageSize`, `GET .../open-count`, `PUT .../{id} {status: Resolved|Rejected, adminNote}`, `PUT .../questions/{questionId}` closes all open reports of a question. Page `/admin/bildirimler`, open count badge on the "Yönetim" menu, open reports panel on the question editor
 
+## Streaks & badges
+- Streak = consecutive days (Turkey time) with a finished exam that has at least one answer (any mode); current streak counts if the last active day is today or yesterday; best streak is kept
+- Badge catalog in code (`BadgeCatalog`, codes stored in `UserBadges`, never rename): streak 3/7/30 days (by best streak), solved 100/500/1000/5000 answered questions (all modes), `ace-90` (Standard/Mock, ≥10 questions, ≥90% correct), `perfect` (same, all correct)
+- Evaluated when an exam finishes (user or timeout job) and lazily on read (backfill); `POST .../finish` returns `newBadges` once, shown on the result page
+- `GET /api/badges/me`, `GET /api/badges/users/{id}` (any signed-in user): `currentStreak`, `bestStreak`, `activeToday`, `solvedCount`, full catalog with `earned`, `earnedAt`, `progress`/`target`
+- UI: streak box on the home page, full grid on `/profil#rozetler`, earned badges on the league user page
+
 ## League
 - Weekly league resets Monday 00:00; monthly and all-time rankings too
 - Shows solved count, correct/wrong, points per user

@@ -91,6 +91,18 @@
             `<div class="col-12 small text-body-secondary"><i class="bi bi-info-circle me-1"></i>${penalty}. Net = doğru − yanlış × ${ui.formatNumber(r.wrongPenaltyRatio)}.</div>`;
 
         if (r.title) document.querySelector('#resultView h1').textContent = r.title;
+        const badgeKey = `ee.newBadges.${examId}`;
+        const fresh = JSON.parse(sessionStorage.getItem(badgeKey) || '[]');
+        sessionStorage.removeItem(badgeKey);
+        if (fresh.length) {
+            const box = document.getElementById('newBadges');
+            box.innerHTML = `<div class="fw-semibold mb-2"><i class="bi bi-stars me-1"></i>Tebrikler! Yeni rozet${fresh.length > 1 ? 'ler' : ''} kazandın</div>
+                <div class="d-flex flex-wrap gap-3">${fresh.map((b) => `<span class="d-inline-flex align-items-center gap-2">
+                    <span class="badge-medal sm bm-${esc(b.color)}"><i class="bi bi-${esc(b.icon)}"></i></span>
+                    <span><span class="fw-semibold">${esc(b.name)}</span><br><span class="small">${esc(b.description)}</span></span></span>`).join('')}</div>
+                <a href="/profil#rozetler" class="small d-inline-block mt-2">Tüm rozetler</a>`;
+            box.classList.remove('d-none');
+        }
         if (r.sections?.length) {
             document.getElementById('resultSectionsCard').classList.remove('d-none');
             document.getElementById('resultSections').innerHTML = r.sections.map((s) => `<tr>

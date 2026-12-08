@@ -42,7 +42,8 @@ public sealed record ExamResultDto(
     long Id, int UserId, string UserName, string Status, string Mode, DateTime StartedAt, DateTime? FinishedAt, int UsedSeconds,
     int QuestionCount, int CorrectCount, int WrongCount, int BlankCount, decimal Net, decimal Score, decimal MaxScore,
     decimal WrongPenaltyRatio, IReadOnlyList<ExamResultQuestionDto> Questions,
-    string? Title = null, IReadOnlyList<ExamSectionResultDto>? Sections = null);
+    string? Title = null, IReadOnlyList<ExamSectionResultDto>? Sections = null,
+    IReadOnlyList<Badges.BadgeDto>? NewBadges = null);
 
 public sealed record ExamResultQuestionDto(
     byte OrderNo, int QuestionId, string CategoryPath, string DifficultyName, string Text,
