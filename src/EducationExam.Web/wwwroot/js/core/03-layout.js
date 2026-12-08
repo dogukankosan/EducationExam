@@ -37,7 +37,8 @@
         });
         document.querySelectorAll('.navbar .dropdown-item[href]').forEach((a) => {
             const href = a.getAttribute('href');
-            if (path !== href && !path.startsWith(href + '/')) return;
+            // "/admin" (dashboard) is the parent of every admin page: match it exactly.
+            if (path !== href && (href === '/admin' || !path.startsWith(href + '/'))) return;
             a.classList.add('active');
             a.setAttribute('aria-current', 'page');
             a.closest('.dropdown')?.querySelector('[data-admin-menu]')?.classList.add('active');

@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<Features.Mock.IMockTemplateService, Features.Mock.MockTemplateService>();
         services.AddScoped<Features.Reports.IQuestionReportService, Features.Reports.QuestionReportService>();
         services.AddScoped<Features.Badges.IBadgeService, Features.Badges.BadgeService>();
+        services.AddScoped<Features.Dashboard.IDashboardService, Features.Dashboard.DashboardService>();
         services.AddScoped<Features.Ai.IAiProviderService, Features.Ai.AiProviderService>();
         services.AddScoped<Features.Ai.IQuestionGenerationService, Features.Ai.QuestionGenerationService>();
         return services;

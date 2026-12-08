@@ -118,6 +118,8 @@ tests/EducationExam.Tests         Unit + integration tests
   - `/admin/yapay-zeka`: question generation form (results incl. provider attempts), provider CRUD with connection test; stored key shown only as hint, empty key on edit keeps it
   - `/admin/kullanicilar`: list/filter, create, edit (role, active), reset password, unlock
   - `/admin/ayarlar`: dynamic settings grouped, only changed values are sent
+  - `/admin`: dashboard (`GET /api/admin/dashboard`, cached 60 s): active/new users, logins and exam takers today/7 days, exams finished/in progress, question bank counts, open reports, finished exams per day (14 days), exams by mode (7 days), 10 hardest/easiest published questions (≥10 answers)
+  - Question quality: `GET /api/admin/questions/{id}/stats` (attempts, correct/wrong/blank, correct rate, option distribution) shown on the question editor. Stats use finished Standard/Practice/Mock exams; Review is excluded (it re-asks the user's own mistakes)
   - `/admin/bildirimler`: question reports (open/resolved/rejected tabs, resolve/reject with note, optionally all reports of the question)
   - `/admin/denemeler`: mock exam templates (sections with category + question count, available published count shown)
   - Destructive actions use `App.ui.confirmDialog`

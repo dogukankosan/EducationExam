@@ -200,6 +200,32 @@
         } catch { /* optional panel */ }
     }
 
+    /** Correct rate and option distribution from finished exams (Review mode excluded). */
+    async function loadStats() {
+        try {
+            const s = await api.get(`/api/admin/questions/${idSegment}/stats`);
+            const m = s.summary;
+            const body = $('statsBody');
+            if (!m.attempts) {
+                body.innerHTML = '<span class="text-body-secondary">Bu soru henüz bir sınavda cevaplanmadı.</span>';
+            } else {
+                body.innerHTML = `<div class="d-flex justify-content-between mb-2">
+                        <span><strong class="fs-5">%${ui.formatNumber(m.correctRate)}</strong> doğru</span>
+                        <span class="text-body-secondary">${ui.formatNumber(m.attempts)} kez soruldu</span></div>
+                    <div class="text-body-secondary mb-3">${m.correct} doğru · ${m.wrong} yanlış · ${m.blank} boş (%${ui.formatNumber(m.blankRate)})</div>
+                    <div class="d-grid gap-1">${s.options.map((o) => `
+                        <div class="d-flex align-items-center gap-2" title="${o.option}: ${o.count} kişi (%${ui.formatNumber(o.rate)} cevaplayan)">
+                            <span class="fw-semibold ${o.isCorrect ? 'text-success' : ''}">${o.option}${o.isCorrect ? ' <i class="bi bi-check-lg"></i>' : ''}</span>
+                            <div class="progress progress-thin flex-grow-1" role="progressbar" aria-label="${o.option} şıkkı" aria-valuenow="${o.rate}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar ${o.isCorrect ? 'bg-success' : 'bg-secondary'}" data-width="${o.rate}"></div></div>
+                            <span class="text-end dash-count">%${ui.formatNumber(o.rate)}</span></div>`).join('')}</div>
+                    ${m.attempts < 10 ? '<div class="text-body-secondary mt-2">Az veri: oranlar henüz güvenilir değil.</div>' : ''}`;
+                ui.applyWidths(body);
+            }
+            $('statsCard').classList.remove('d-none');
+        } catch { /* optional panel */ }
+    }
+
     async function resolveReports(button) {
         ui.setBusy(button, true);
         try {
@@ -248,6 +274,7 @@
             $('imageRemove').addEventListener('click', (e) => removeImage(e.currentTarget));
             $('resolveAllButton').addEventListener('click', (e) => resolveReports(e.currentTarget));
             loadReports();
+            loadStats();
         }
 
         // Two submit buttons on create: remember which one was used.

@@ -153,6 +153,18 @@ body.auth-pending main {
 .streak-flame { color: #ea580c; }
 .streak-flame.inactive { color: var(--bs-secondary-color); }
 
+/* Admin dashboard */
+.dash-bar {
+    height: 10px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--bs-primary);
+}
+.dash-day { width: 3rem; }
+.dash-count { width: 2.5rem; font-weight: 600; }
+.dash-users { width: 4.5rem; }
+.dash-rate { width: 80px; }
+.dash-qtext { max-width: 420px; }
+
 /* Admin */
 .tree-indent {
     display: inline-block;

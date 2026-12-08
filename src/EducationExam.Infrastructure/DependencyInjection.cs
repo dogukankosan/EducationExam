@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddSingleton<IMockTemplateRepository, MockTemplateRepository>();
         services.AddSingleton<IQuestionReportRepository, QuestionReportRepository>();
         services.AddSingleton<IBadgeRepository, BadgeRepository>();
+        services.AddSingleton<IDashboardRepository, DashboardRepository>();
         services.AddSingleton<IImageProcessor, Files.SkiaImageProcessor>();
         services.AddSingleton<IFileStorage, Files.LocalFileStorage>();
         services.AddSingleton<IAiProviderRepository, AiProviderRepository>();
