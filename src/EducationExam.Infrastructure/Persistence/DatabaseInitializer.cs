@@ -2,6 +2,7 @@ using Dapper;
 using DbUp;
 using DbUp.Engine.Output;
 using EducationExam.Application.Abstractions.Security;
+using EducationExam.Application.Abstractions.Time;
 using EducationExam.Domain.Enums;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +16,7 @@ namespace EducationExam.Infrastructure.Persistence;
 public sealed class DatabaseInitializer(
     ISqlConnectionFactory connectionFactory,
     IPasswordHasher passwordHasher,
+    IClock clock,
     IConfiguration configuration,
     ILogger<DatabaseInitializer> logger)
 {
@@ -100,15 +102,16 @@ public sealed class DatabaseInitializer(
 
         await connection.ExecuteAsync(new CommandDefinition(
             """
-            INSERT INTO dbo.Users (UserName, FullName, PasswordHash, Role)
-            VALUES (@userName, @fullName, @passwordHash, @role)
+            INSERT INTO dbo.Users (UserName, FullName, PasswordHash, Role, CreatedAt)
+            VALUES (@userName, @fullName, @passwordHash, @role, @createdAt)
             """,
             new
             {
                 userName = new DbString { Value = userName.Trim().ToLowerInvariant(), IsAnsi = true, Length = 50 },
                 fullName = "Yönetici",
                 passwordHash = passwordHasher.Hash(password),
-                role = (byte)UserRole.Admin
+                role = (byte)UserRole.Admin,
+                createdAt = clock.Now
             },
             cancellationToken: cancellationToken));
 

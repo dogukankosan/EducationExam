@@ -64,6 +64,11 @@ tests/EducationExam.Tests         Unit + integration tests
 - Weekly league resets Monday 00:00; monthly and all-time rankings too
 - Shows solved count, correct/wrong, points per user
 
+## Date & time
+- All timestamps are Turkey local time (Europe/Istanbul, UTC+3), generated in code via `IClock`; the database never generates timestamps
+- Hosting server time zone is irrelevant (foreign hosting)
+- Columns have no `Utc` suffix (e.g. `CreatedAt`)
+
 ## Files & logging
 - Stored next to the app executable, organized folders:
   - `Uploads/Images/Questions/` (images converted to WebP, resized)
