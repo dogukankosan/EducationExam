@@ -36,15 +36,15 @@
                 rows.innerHTML = result.items.map((e) => {
                     const running = e.status === 'InProgress';
                     const href = running ? `/sinav/${e.id}` : `/sinav/${e.id}/sonuc`;
-                    return `<tr>
-                        <td>${ui.formatDateTime(e.startedAt)}</td>
+                    return `<tr class="position-relative">
+                        <td><a href="${href}" class="stretched-link text-reset text-decoration-none">${ui.formatDateTime(e.startedAt)}</a></td>
                         <td><div class="d-flex flex-wrap gap-1">${ui.examModeBadge(e.mode)} ${ui.examStatusBadge(e.status)}</div></td>
-                        <td class="text-center text-success">${running ? '–' : e.correctCount}</td>
-                        <td class="text-center text-danger">${running ? '–' : e.wrongCount}</td>
-                        <td class="text-center">${running ? '–' : e.blankCount}</td>
-                        <td class="text-end fw-semibold">${running ? '–' : ui.formatNumber(e.net)}</td>
-                        <td class="text-end">${running ? '–' : `${ui.formatNumber(e.score)} <span class="text-body-secondary small">/ ${ui.formatNumber(e.maxScore)}</span>`}</td>
-                        <td class="text-end"><a class="btn btn-sm ${running ? 'btn-warning' : 'btn-outline-primary'}" href="${href}">${running ? 'Devam et' : 'İncele'}</a></td>
+                        <td class="text-center text-success d-none d-sm-table-cell">${running ? '–' : e.correctCount}</td>
+                        <td class="text-center text-danger d-none d-sm-table-cell">${running ? '–' : e.wrongCount}</td>
+                        <td class="text-center d-none d-sm-table-cell">${running ? '–' : e.blankCount}</td>
+                        <td class="text-end fw-semibold">${running ? '–' : ui.formatNumber(e.net)}${running ? '' : `<div class="small fw-normal text-body-secondary text-nowrap d-sm-none">${e.correctCount}D ${e.wrongCount}Y ${e.blankCount}B</div>`}</td>
+                        <td class="text-end">${running ? '–' : `${ui.formatNumber(e.score)} <span class="text-body-secondary small d-none d-sm-inline">/ ${ui.formatNumber(e.maxScore)}</span>`}</td>
+                        <td class="text-end d-none d-sm-table-cell"><a class="btn btn-sm ${running ? 'btn-warning' : 'btn-outline-primary'}" href="${href}" aria-label="${running ? 'Devam et' : 'İncele'}"><span class="d-none d-sm-inline">${running ? 'Devam et' : 'İncele'}</span><i class="bi bi-chevron-right d-sm-none"></i></a></td>
                     </tr>`;
                 }).join('');
             }

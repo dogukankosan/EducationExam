@@ -23,6 +23,11 @@ body.auth-pending main {
     min-width: 160px;
 }
 
+/* Absolutely positioned children (e.g. .visually-hidden headers) must not escape the scroll box and widen the page on mobile. */
+.table-responsive {
+    position: relative;
+}
+
 .progress-thin {
     height: 6px;
 }
@@ -152,6 +157,21 @@ body.auth-pending main {
 .bm-gold { background-color: #d4a017; }
 .streak-flame { color: #ea580c; }
 .streak-flame.inactive { color: var(--bs-secondary-color); }
+
+/* Mock template editor: each section is a small box on phones */
+.section-row {
+    margin: 0 0 .5rem;
+    padding: .25rem .25rem .5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .375rem;
+}
+@media (min-width: 768px) {
+    .section-row {
+        margin: 0 calc(-.5 * var(--bs-gutter-x)) .25rem;
+        padding: 0;
+        border: 0;
+    }
+}
 
 /* Admin dashboard */
 .dash-bar {

@@ -54,11 +54,12 @@
     }
 
     function sectionRow(s) {
-        return `<div class="row g-2 align-items-center" data-section>
-            <div class="col-md-4"><input class="form-control form-control-sm" data-field="name" maxlength="100" placeholder="Bölüm adı" aria-label="Bölüm adı" value="${esc(s?.name ?? '')}"></div>
-            <div class="col-md-5"><select class="form-select form-select-sm" data-field="categoryId" aria-label="Kategori">${categoryOptions}</select></div>
-            <div class="col-8 col-md-2"><input type="number" class="form-control form-control-sm" data-field="questionCount" min="1" max="200" aria-label="Soru sayısı" value="${s?.questionCount ?? 10}"></div>
-            <div class="col-4 col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-remove title="Bölümü kaldır" aria-label="Bölümü kaldır"><i class="bi bi-x-lg"></i></button></div>
+        // Mobile: boxed, name + remove on top, category + count below. md+: one line.
+        return `<div class="row g-2 align-items-center section-row" data-section>
+            <div class="col-10 col-md-4 order-1"><input class="form-control form-control-sm" data-field="name" maxlength="100" placeholder="Bölüm adı" aria-label="Bölüm adı" value="${esc(s?.name ?? '')}"></div>
+            <div class="col-2 col-md-1 order-2 order-md-4 text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-remove title="Bölümü kaldır" aria-label="Bölümü kaldır"><i class="bi bi-x-lg"></i></button></div>
+            <div class="col-8 col-md-5 order-3 order-md-2"><select class="form-select form-select-sm" data-field="categoryId" aria-label="Kategori">${categoryOptions}</select></div>
+            <div class="col-4 col-md-2 order-4 order-md-3"><div class="input-group input-group-sm"><input type="number" class="form-control" data-field="questionCount" min="1" max="200" aria-label="Soru sayısı" value="${s?.questionCount ?? 10}"><span class="input-group-text d-md-none">soru</span></div></div>
         </div>`;
     }
 

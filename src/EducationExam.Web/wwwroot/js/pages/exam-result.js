@@ -12,9 +12,9 @@
     const examId = Number(location.pathname.split('/')[2]);
 
     function stat(label, value, color, icon) {
-        return `<div class="col-6 col-md-4 col-xl-2"><div class="card h-100 text-center border-${color}-subtle">
-            <div class="card-body py-3"><i class="bi bi-${icon} text-${color} fs-4"></i>
-            <div class="fs-4 fw-semibold">${value}</div><div class="small text-body-secondary">${label}</div></div></div></div>`;
+        return `<div class="col-4 col-xl-2"><div class="card h-100 text-center border-${color}-subtle">
+            <div class="card-body py-2 py-md-3 px-1"><i class="bi bi-${icon} text-${color} fs-4"></i>
+            <div class="fs-5 fw-semibold">${value}</div><div class="small text-body-secondary">${label}</div></div></div></div>`;
     }
 
     function signed(n) {
