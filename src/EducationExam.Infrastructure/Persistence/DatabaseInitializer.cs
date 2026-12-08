@@ -133,7 +133,7 @@ public sealed class DatabaseInitializer(
         var inserted = await connection.ExecuteAsync(new CommandDefinition(
             """
             IF NOT EXISTS (SELECT 1 FROM dbo.ApiClients WHERE Name = @name)
-                INSERT INTO dbo.ApiClients (Name, KeyHash, CreatedAt) VALUES (@name, @keyHash, @createdAt)
+                INSERT INTO dbo.ApiClients (Name, KeyHash, IsTrustedProxy, CreatedAt) VALUES (@name, @keyHash, 1, @createdAt)
             """,
             new { name = "Web", keyHash, createdAt = clock.Now }, cancellationToken: cancellationToken));
 

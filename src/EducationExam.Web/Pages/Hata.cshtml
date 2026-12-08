@@ -1,0 +1,23 @@
+@page "/hata/{code:int}"
+@{
+    var code = (int)(RouteData.Values["code"] is string s && int.TryParse(s, out var c) ? c : 500);
+    var (title, text, icon) = code switch
+    {
+        400 => ("Geçersiz istek", "Gönderilen istek anlaşılamadı.", "bi-exclamation-circle"),
+        401 => ("Oturum gerekli", "Bu sayfayı görmek için giriş yapmalısınız.", "bi-lock"),
+        403 => ("Yetkiniz yok", "Bu sayfaya erişim yetkiniz bulunmuyor.", "bi-shield-x"),
+        404 => ("Sayfa bulunamadı", "Aradığınız sayfa taşınmış veya hiç var olmamış olabilir.", "bi-signpost-split"),
+        _ when code >= 500 => ("Bir hata oluştu", "Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.", "bi-bug"),
+        _ => ("Bir sorun oluştu", "İsteğiniz tamamlanamadı.", "bi-exclamation-triangle")
+    };
+    ViewData["Title"] = title;
+    ViewData["Auth"] = "anon";
+    ViewData["Bare"] = true;
+}
+<div class="text-center py-5">
+    <i class="bi @icon display-1 text-body-secondary"></i>
+    <p class="display-6 fw-semibold mt-3 mb-1">@code</p>
+    <h1 class="h3">@title</h1>
+    <p class="text-body-secondary">@text</p>
+    <a href="/" class="btn btn-primary mt-2"><i class="bi bi-house me-1"></i>Ana sayfaya dön</a>
+</div>

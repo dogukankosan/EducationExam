@@ -268,11 +268,11 @@ public sealed class RefreshTokenRepository(ISqlConnectionFactory db) : IRefreshT
 
 public sealed class ApiClientRepository(ISqlConnectionFactory db) : IApiClientRepository
 {
-    public async Task<IReadOnlyCollection<byte[]>> GetActiveKeyHashesAsync(CancellationToken ct)
+    public async Task<IReadOnlyCollection<ApiClientKey>> GetActiveKeysAsync(CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        var rows = await c.QueryAsync<byte[]>(new CommandDefinition(
-            "SELECT KeyHash FROM dbo.ApiClients WHERE IsActive = 1", cancellationToken: ct));
+        var rows = await c.QueryAsync<ApiClientKey>(new CommandDefinition(
+            "SELECT KeyHash, IsTrustedProxy FROM dbo.ApiClients WHERE IsActive = 1", cancellationToken: ct));
         return rows.AsList();
     }
 }

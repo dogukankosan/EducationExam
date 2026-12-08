@@ -1,0 +1,39 @@
+@page "/profil"
+@{
+    ViewData["Title"] = "Profilim";
+}
+<h1 class="h3 mb-4"><i class="bi bi-person me-2"></i>Profilim</h1>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Hesap bilgileri</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Ad soyad</dt><dd class="col-sm-8" data-user-name></dd>
+                    <dt class="col-sm-4">Kullanıcı adı</dt><dd class="col-sm-8" data-user-username></dd>
+                    <dt class="col-sm-4">Rol</dt><dd class="col-sm-8" data-user-role></dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="/sifre-degistir" class="btn btn-outline-primary btn-sm"><i class="bi bi-key me-1"></i>Şifremi değiştir</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">Görünüm</div>
+            <div class="card-body">
+                <p class="text-body-secondary small">Tema tercihiniz hesabınıza kaydedilir, tüm cihazlarda geçerli olur.</p>
+                <div class="btn-group" role="group" aria-label="Tema">
+                    <input type="radio" class="btn-check" name="theme" id="themeLight" value="Light" autocomplete="off" />
+                    <label class="btn btn-outline-primary" for="themeLight"><i class="bi bi-sun me-1"></i>Açık</label>
+                    <input type="radio" class="btn-check" name="theme" id="themeDark" value="Dark" autocomplete="off" />
+                    <label class="btn btn-outline-primary" for="themeDark"><i class="bi bi-moon-stars me-1"></i>Koyu</label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/profile.js"></script>
+}

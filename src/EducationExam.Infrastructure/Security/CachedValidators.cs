@@ -31,9 +31,11 @@ public sealed class UserSessionValidator(IUserRepository users, IMemoryCache cac
     private static string CacheKey(int userId) => $"session:{userId}";
 }
 
+public enum ApiKeyCheck { Invalid, Valid, ValidTrustedProxy }
+
 public interface IApiKeyValidator
 {
-    Task<bool> IsValidAsync(string? rawKey, CancellationToken ct);
+    Task<ApiKeyCheck> ValidateAsync(string? rawKey, CancellationToken ct);
 }
 
 /// <summary>Validates X-Api-Key against hashed keys in dbo.ApiClients (cached 5 minutes).</summary>
@@ -41,20 +43,21 @@ public sealed class ApiKeyValidator(IApiClientRepository clients, IMemoryCache c
 {
     private const string CacheKey = "api-client-keys";
 
-    public async Task<bool> IsValidAsync(string? rawKey, CancellationToken ct)
+    public async Task<ApiKeyCheck> ValidateAsync(string? rawKey, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(rawKey) || rawKey.Length > 200)
-            return false;
+            return ApiKeyCheck.Invalid;
 
-        var hashes = await cache.GetOrCreateAsync(CacheKey, async entry =>
+        var keys = await cache.GetOrCreateAsync(CacheKey, async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
             entry.Size = 1;
-            var list = await clients.GetActiveKeyHashesAsync(ct);
-            return list.Select(Convert.ToHexString).ToHashSet(StringComparer.Ordinal);
+            var list = await clients.GetActiveKeysAsync(ct);
+            return list.ToDictionary(k => Convert.ToHexString(k.KeyHash), k => k.IsTrustedProxy, StringComparer.Ordinal);
         });
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawKey)));
-        return hashes!.Contains(hash);
+        return !keys!.TryGetValue(hash, out var trusted) ? ApiKeyCheck.Invalid
+            : trusted ? ApiKeyCheck.ValidTrustedProxy : ApiKeyCheck.Valid;
     }
 }

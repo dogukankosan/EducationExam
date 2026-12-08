@@ -1,0 +1,21 @@
+/* Hide protected content until the session check finishes (no flash of a page the user may not see). */
+body.auth-pending main {
+    visibility: hidden;
+}
+
+.auth-card {
+    max-width: 420px;
+}
+
+.navbar-brand i {
+    font-size: 1.25rem;
+}
+
+.toast-container {
+    z-index: 1090;
+}
+
+/* Keep long Turkish words / formulas from breaking layouts. */
+.text-break-anywhere {
+    overflow-wrap: anywhere;
+}

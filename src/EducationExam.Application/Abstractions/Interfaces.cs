@@ -53,5 +53,7 @@ public interface IRefreshTokenRepository
 
 public interface IApiClientRepository
 {
-    Task<IReadOnlyCollection<byte[]>> GetActiveKeyHashesAsync(CancellationToken ct);
+    Task<IReadOnlyCollection<ApiClientKey>> GetActiveKeysAsync(CancellationToken ct);
 }
+
+public sealed record ApiClientKey(byte[] KeyHash, bool IsTrustedProxy);

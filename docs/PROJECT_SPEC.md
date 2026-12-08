@@ -14,7 +14,7 @@ src/EducationExam.Domain          Entities, enums, constants (no dependencies)
 src/EducationExam.Application     Services, DTOs, validators, interfaces, business rules
 src/EducationExam.Infrastructure  Dapper repositories, JWT, hashing/encryption, AI providers, image processing
 src/EducationExam.Api             Controllers, auth, role policies, API key, rate limiting, logging, error handling
-src/EducationExam.Web             Static UI (minified/bundled), Turkish only
+src/EducationExam.Web             UI shell (Razor layout only, no data access) + YARP proxy to the API, Turkish only
 database/                         Versioned SQL scripts (indexes, constraints)
 tests/EducationExam.Tests         Unit + integration tests
 ```
@@ -25,7 +25,7 @@ tests/EducationExam.Tests         Unit + integration tests
 - `X-Api-Key` per client (web, mobile later)
 - Rate limiting: 120 req/min per user (or IP when anonymous); login/refresh 10 req/min per IP
 - Lockout: 5 wrong passwords → 15 min
-- Web: refresh token in HttpOnly + Secure + SameSite=Strict cookie (`/api/auth`), never readable by JS. Requires API and UI under the same site (e.g. `api.site.com` + `site.com`)
+- Web: refresh token in HttpOnly + Secure + SameSite=Strict cookie (`/api/auth`), never readable by JS. Same-origin through the Web proxy, so API and UI may live on any domains
 - Mobile: header `X-Client: mobile` → refresh token in body
 - Refresh token rotation; reuse of a revoked token revokes all sessions of that user
 - Unauthenticated requests to unknown routes get 401 (route existence is not revealed)
@@ -90,10 +90,22 @@ tests/EducationExam.Tests         Unit + integration tests
 - `GET /api/league?period=Weekly|Monthly|AllTime&offset=N` (offset = previous periods)
 - `GET /api/league/users/{id}`: user stats (period totals/ranks, per-category success, last 10 exams) visible to all users, read-only, no answers
 
+## Web UI
+- Browser talks only to the Web site; Web proxies `/api/*` and `/uploads/*` to the API (YARP) and adds `X-Api-Key` server-side (key never reaches the browser)
+  - Web sets `X-Forwarded-For`; API honours it only for clients with `ApiClients.IsTrustedProxy = 1` (Web), so per-IP rate limits, lockouts and logs see the real IP
+- Razor Pages provide the layout only; all data via JS → API. Pages: `/giris`, `/sifre-degistir`, `/profil`, `/hata/{code}` (+ exam/league/admin pages in later phases)
+- Access token in localStorage (shared by tabs); refresh serialized across tabs with the Web Locks API (API rotates refresh tokens and detects reuse)
+- `<body data-auth="user|admin|anon">`: JS checks session/role before showing content (API enforces anyway); must-change-password users are sent to `/sifre-degistir`
+- Theme: applied before first paint (`theme-init.js`), saved to the user via `PUT /api/me/theme`
+- Strict CSP (`script-src 'self'`, no inline script/style, no eval); Bootstrap 5.3 + Bootstrap Icons served locally from `wwwroot/lib`
+- WebOptimizer bundles/minifies at runtime (`/js/app.js` = `js/core/*.js`, `/css/app.css`), versioned URLs (`?v=hash`)
+  - NUglify drops parentheses in `x => ({...})` arrow bodies — avoid that pattern in JS
+- Dates shown as sent (Turkey time, no browser time zone conversion)
+
 ## Configuration & deployment
 - Hosting has no shell/PowerShell: everything must work by uploading files
 - Secrets live in `appsettings.Production.json` next to the app (gitignored, `**/appsettings.Production.json`); templates: `appsettings.Production.example.json` in Api and Web
-  - Api: `ConnectionStrings:Default`, `Jwt:SigningKey`, `Encryption:Key`, `Seed:*`, `Cors:AllowedOrigins`; Web: `Api:Key` (= Api `Seed:WebApiKey`)
+  - Api: `ConnectionStrings:Default`, `Jwt:SigningKey`, `Encryption:Key`, `Seed:*`, `Cors:AllowedOrigins`; Web: `Api:BaseUrl`, `Api:Key` (= Api `Seed:WebApiKey`)
   - Environment defaults to Production when `ASPNETCORE_ENVIRONMENT` is unset, so the file is picked up automatically; `dotnet publish` copies it
   - Development keeps using user-secrets
   - `Encryption:Key` must never change after AI keys are saved; back the file up

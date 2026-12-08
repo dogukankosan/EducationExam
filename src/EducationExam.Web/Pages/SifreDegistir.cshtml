@@ -1,0 +1,36 @@
+@page "/sifre-degistir"
+@{
+    ViewData["Title"] = "Şifre Değiştir";
+}
+<div class="auth-card mx-auto">
+    <h1 class="h4 mb-3"><i class="bi bi-shield-lock me-2"></i>Şifre değiştir</h1>
+    <div class="alert alert-warning d-none" id="mustChangeInfo">Devam etmeden önce şifrenizi değiştirmeniz gerekiyor.</div>
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <div class="alert d-none" data-form-alert role="alert"></div>
+            <form id="changePasswordForm" novalidate>
+                <input type="text" name="userName" autocomplete="username" class="d-none" aria-hidden="true" tabindex="-1" />
+                <div class="mb-3">
+                    <label for="currentPassword" class="form-label">Mevcut şifre</label>
+                    <input type="password" class="form-control" id="currentPassword" name="currentPassword" autocomplete="current-password" maxlength="128" required />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="newPassword" class="form-label">Yeni şifre</label>
+                    <input type="password" class="form-control" id="newPassword" name="newPassword" autocomplete="new-password" maxlength="128" required aria-describedby="passwordRules" />
+                    <div class="invalid-feedback"></div>
+                    <div class="form-text" id="passwordRules">En az 8 karakter; büyük harf, küçük harf ve rakam içermeli.</div>
+                </div>
+                <div class="mb-4">
+                    <label for="confirmNewPassword" class="form-label">Yeni şifre (tekrar)</label>
+                    <input type="password" class="form-control" id="confirmNewPassword" name="confirmNewPassword" autocomplete="new-password" maxlength="128" required />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Şifreyi değiştir</button>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/change-password.js"></script>
+}

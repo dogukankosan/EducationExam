@@ -1,0 +1,147 @@
+/* Small UI helpers: escaping, dates (server sends Turkey local time without offset), toasts, forms, theme. */
+(() => {
+    'use strict';
+
+    const App = (window.App = window.App || {});
+
+    // Note: avoid `x => ({...})` object-literal arrow bodies; the minifier (NUglify) drops the parentheses.
+    const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+
+    /** "2026-12-08T11:48:53.123" -> "08.12.2026 11:48". No time zone conversion: values are already Turkey time. */
+    function formatDateTime(value, withSeconds = false) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(value || '');
+        if (!m) return '';
+        return `${m[3]}.${m[2]}.${m[1]} ${m[4]}:${m[5]}${withSeconds ? ':' + m[6] : ''}`;
+    }
+
+    function formatDate(value) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '');
+        return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+    }
+
+    const numberFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
+    const formatNumber = (n) => (n == null ? '' : numberFormat.format(n));
+
+    const TOAST_ICONS = { success: 'check-circle', danger: 'x-circle', warning: 'exclamation-triangle', info: 'info-circle' };
+
+    function toast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const icon = TOAST_ICONS[type] || 'info-circle';
+        const el = document.createElement('div');
+        el.className = `toast align-items-center text-bg-${type} border-0`;
+        el.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+        el.setAttribute('aria-live', 'polite');
+        el.innerHTML = `<div class="d-flex"><div class="toast-body"><i class="bi bi-${icon} me-2"></i>${escapeHtml(message)}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Kapat"></button></div>`;
+        container.appendChild(el);
+        el.addEventListener('hidden.bs.toast', () => el.remove());
+        bootstrap.Toast.getOrCreateInstance(el, { delay: type === 'danger' ? 6000 : 3500 }).show();
+    }
+
+    function setBusy(button, busy) {
+        if (!button) return;
+        if (busy) {
+            button.dataset.label = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = `<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>${button.textContent.trim()}`;
+        } else {
+            button.disabled = false;
+            if (button.dataset.label) button.innerHTML = button.dataset.label;
+        }
+    }
+
+    function showAlert(form, message, type = 'danger') {
+        const alert = form.closest('.card, form')?.querySelector('[data-form-alert]') || document.querySelector('[data-form-alert]');
+        if (!alert) return toast(message, type);
+        alert.className = `alert alert-${type}`;
+        alert.textContent = message;
+    }
+
+    function clearErrors(form) {
+        form.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+        const alert = form.closest('.card, form')?.querySelector('[data-form-alert]');
+        if (alert) alert.className = 'alert d-none';
+    }
+
+    /** Maps API validation errors (keys like "NewPassword") to inputs by name; the rest go to the form alert. */
+    function showErrors(form, error) {
+        clearErrors(form);
+        const leftovers = [];
+        if (error?.errors) {
+            for (const [key, messages] of Object.entries(error.errors)) {
+                const input = [...form.elements].find((el) => el.name && el.name.toLowerCase() === key.toLowerCase());
+                if (input) {
+                    input.classList.add('is-invalid');
+                    const feedback = input.parentElement.querySelector('.invalid-feedback');
+                    if (feedback) feedback.textContent = messages.join(' ');
+                } else leftovers.push(...messages);
+            }
+        }
+        const firstInvalid = form.querySelector('.is-invalid');
+        if (leftovers.length) showAlert(form, leftovers.join(' '));
+        else if (!firstInvalid) showAlert(form, error?.message || 'Beklenmeyen bir hata oluştu.');
+        firstInvalid?.focus();
+    }
+
+    function formValues(form) {
+        const data = {};
+        for (const el of form.elements) {
+            if (!el.name || el.disabled || el.classList.contains('d-none')) continue;
+            if (el.type === 'checkbox') data[el.name] = el.checked;
+            else if (el.type === 'radio') { if (el.checked) data[el.name] = el.value; }
+            else data[el.name] = el.value;
+        }
+        return data;
+    }
+
+    /** Wires a form: prevents double submit, shows a spinner and maps errors. handler(values) does the work. */
+    function bindForm(form, handler) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const button = form.querySelector('[type=submit]');
+            if (button?.disabled) return;
+            clearErrors(form);
+            setBusy(button, true);
+            try {
+                await handler(formValues(form), form);
+            } catch (err) {
+                showErrors(form, err);
+            } finally {
+                setBusy(button, false);
+            }
+        });
+    }
+
+    function applyTheme(theme) {
+        const value = String(theme || 'light').toLowerCase() === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.bsTheme = value;
+        localStorage.setItem('ee.theme', value);
+        const icon = document.querySelector('#themeToggle i');
+        if (icon) icon.className = value === 'dark' ? 'bi bi-sun' : 'bi bi-moon-stars';
+        return value;
+    }
+
+    async function saveTheme(theme) {
+        const applied = applyTheme(theme);
+        const apiValue = applied === 'dark' ? 'Dark' : 'Light';
+        await App.api.put('/api/me/theme', { theme: apiValue });
+        const user = App.auth.user;
+        if (user) App.auth.saveUser({ ...user, theme: apiValue });
+        return apiValue;
+    }
+
+    // Show/hide password buttons: <button data-toggle-password="inputId">
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toggle-password]');
+        if (!btn) return;
+        const input = document.getElementById(btn.dataset.togglePassword);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        btn.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
+    });
+
+    App.ui = { escapeHtml, formatDateTime, formatDate, formatNumber, toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme };
+})();
