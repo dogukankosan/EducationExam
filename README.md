@@ -1,5 +1,7 @@
 # Sınav Hazırlık (EducationExam)
 
+<img width="1401" height="990" alt="xxx" src="https://github.com/user-attachments/assets/75a67c99-8e0e-40aa-8a50-17d809123da0" />
+
 KPSS ve MSÜ adayları için çevrim içi sınav hazırlık platformu. Kullanıcılar kategori ve zorluk seçerek süreli sınav, pratik ve deneme çözer; yanlışlarını tekrar eder, seri ve rozet kazanır, haftalık/aylık ligde yarışır. Yöneticiler soru bankasını elle, JSON ile veya yapay zekâ ile doldurur.
 
 > Arayüz yalnızca Türkçedir; kod, yorumlar ve API İngilizcedir.
