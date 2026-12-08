@@ -20,6 +20,7 @@
     let pendingSaves = 0;
     let saveChain = Promise.resolve();
     let leaving = false;
+    let feedbackMode = false; // Practice / Review: answers are locked and checked immediately
 
     const goToResult = () => {
         leaving = true;
@@ -68,7 +69,10 @@
             if (view.isFinished) return goToResult();
             setRemaining(view.session.remainingSeconds);
             if (pendingSaves === 0) {
-                view.session.questions.forEach((q, i) => { session.questions[i].selectedOption = q.selectedOption; });
+                view.session.questions.forEach((q, i) => {
+                    session.questions[i].selectedOption = q.selectedOption;
+                    session.questions[i].feedback = q.feedback;
+                });
                 updateProgress();
                 renderQuestion();
             }
@@ -85,7 +89,8 @@
         $('progressBar').style.width = (answered * 100) / session.questionCount + '%';
         $('questionGrid').querySelectorAll('button').forEach((b, i) => {
             const q = session.questions[i];
-            b.className = `btn btn-sm ${q.selectedOption ? 'btn-primary' : 'btn-outline-secondary'} ${i === current ? 'current' : ''}`;
+            const answered = feedbackMode && q.feedback ? (q.feedback.isCorrect ? 'btn-success' : 'btn-danger') : 'btn-primary';
+            b.className = `btn btn-sm ${q.selectedOption ? answered : 'btn-outline-secondary'} ${i === current ? 'current' : ''}`;
             b.setAttribute('aria-label', `Soru ${q.orderNo}${q.selectedOption ? ', cevap ' + q.selectedOption : ', boş'}`);
             if (i === current) b.setAttribute('aria-current', 'step');
             else b.removeAttribute('aria-current');
@@ -93,7 +98,11 @@
     }
 
     function renderGrid() {
-        $('questionGrid').innerHTML = session.questions.map((q, i) => `<button type="button" data-index="${i}">${q.orderNo}</button>`).join('');
+        $('questionGrid').innerHTML = session.questions.map((q, i) => {
+            const section = session.sections?.find((s) => s.fromOrderNo === q.orderNo);
+            const heading = section ? `<div class="grid-heading text-body-secondary">${esc(section.name)}</div>` : '';
+            return `${heading}<button type="button" data-index="${i}">${q.orderNo}</button>`;
+        }).join('');
         $('questionGrid').addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-index]');
             if (btn) go(Number(btn.dataset.index));
@@ -103,7 +112,8 @@
     function renderQuestion() {
         const q = session.questions[current];
         $('qNo').textContent = `${q.orderNo} / ${session.questionCount}`;
-        $('qCategory').textContent = q.categoryPath;
+        const section = session.sections?.find((s) => q.orderNo >= s.fromOrderNo && q.orderNo <= s.toOrderNo);
+        $('qCategory').textContent = section ? `${section.name} · ${q.categoryPath}` : q.categoryPath;
         $('qDifficulty').textContent = `${q.difficultyName} · ${ui.formatNumber(q.points)} puan`;
         $('qText').textContent = q.text;
 
@@ -116,17 +126,34 @@
             img.classList.add('d-none');
         }
 
+        const fb = feedbackMode ? q.feedback : null;
         $('qOptions').innerHTML = LETTERS.map((L) => {
             const selected = q.selectedOption === L;
-            return `<button type="button" class="btn option-btn text-start ${selected ? 'btn-primary' : 'btn-outline-secondary'}"
+            let cls = selected ? 'btn-primary' : 'btn-outline-secondary';
+            let mark = '';
+            if (fb) {
+                if (L === fb.correctOption) { cls = 'btn-success'; mark = '<i class="bi bi-check-lg ms-auto"></i>'; }
+                else if (selected) { cls = 'btn-danger'; mark = '<i class="bi bi-x-lg ms-auto"></i>'; }
+                else cls = 'btn-outline-secondary opacity-75';
+            }
+            return `<button type="button" class="btn option-btn text-start d-flex align-items-center ${cls}" ${fb ? 'disabled' : ''}
                         role="radio" aria-checked="${selected}" data-option="${L}">
-                    <span class="option-letter">${L}</span><span class="option-text">${esc(q['option' + L])}</span>
+                    <span class="option-letter">${L}</span><span class="option-text">${esc(q['option' + L])}</span>${mark}
                 </button>`;
         }).join('');
+
+        const box = $('qFeedback');
+        box.classList.toggle('d-none', !fb);
+        box.innerHTML = fb
+            ? `<div class="alert ${fb.isCorrect ? 'alert-success' : 'alert-danger'} mb-2"><i class="bi bi-${fb.isCorrect ? 'check-circle-fill' : 'x-circle-fill'} me-2"></i>
+                   <strong>${fb.isCorrect ? 'Doğru!' : `Yanlış. Doğru cevap: ${fb.correctOption}`}</strong></div>
+               <div class="alert alert-info mb-0"><i class="bi bi-lightbulb me-2"></i><strong>Çözüm:</strong> <span class="question-text">${esc(fb.explanation)}</span></div>`
+            : '';
 
         $('prevButton').disabled = current === 0;
         $('nextButton').disabled = current === session.questions.length - 1;
         $('clearButton').disabled = !q.selectedOption;
+        $('clearButton').classList.toggle('invisible', feedbackMode);
         updateProgress();
     }
 
@@ -143,8 +170,41 @@
             : '<i class="bi bi-check2-circle me-1 text-success"></i>Kaydedildi';
     }
 
+    function answerOnce(letter) {
+        const q = session.questions[current];
+        if (q.selectedOption || q.saving) return;
+        q.selectedOption = letter;
+        q.saving = true;
+        renderQuestion();
+
+        pendingSaves++;
+        showSaveState();
+        saveChain = saveChain
+            .then(() => api.put(`/api/exams/${examId}/answers/${q.orderNo}`, { selectedOption: letter }))
+            .then((feedback) => {
+                q.feedback = feedback;
+                if (session.questions[current] === q) renderQuestion();
+                else updateProgress();
+            })
+            .catch((e) => {
+                if (e.status === 409) {
+                    resync(); // answered in another tab, or the session is closed
+                    return;
+                }
+                q.selectedOption = null;
+                if (session.questions[current] === q) renderQuestion();
+                ui.toast('Cevap kaydedilemedi: ' + e.message, 'danger');
+            })
+            .finally(() => {
+                q.saving = false;
+                pendingSaves--;
+                showSaveState();
+            });
+    }
+
     function choose(letter) {
         if (leaving) return;
+        if (feedbackMode) return answerOnce(letter);
         const q = session.questions[current];
         const value = q.selectedOption === letter ? null : letter; // clicking the chosen option again clears it
         const previous = q.selectedOption;
@@ -176,6 +236,13 @@
 
     function openFinish() {
         const blank = session.questionCount - answeredCount();
+        if (feedbackMode) {
+            $('finishModalBody').innerHTML = blank > 0
+                ? `<p class="mb-0"><strong>${blank}</strong> soruyu cevaplamadın; boş sayılacaklar. Bitirmek istiyor musun?</p>`
+                : '<p class="mb-0">Tüm soruları cevapladın. Özet sayfasına geçmek istiyor musun?</p>';
+            bootstrap.Modal.getOrCreateInstance($('finishModal')).show();
+            return;
+        }
         $('finishModalBody').innerHTML = blank > 0
             ? `<p class="mb-1"><strong>${blank}</strong> soruyu boş bıraktın.</p><p class="mb-0 text-body-secondary">Bitirdikten sonra cevaplar değiştirilemez. Sınavı bitirmek istiyor musun?</p>`
             : '<p class="mb-0">Tüm soruları cevapladın. Bitirdikten sonra cevaplar değiştirilemez. Sınavı bitirmek istiyor musun?</p>';
@@ -238,7 +305,15 @@
         if (view.isFinished) return goToResult();
 
         session = view.session;
+        feedbackMode = !session.isTimed;
         setRemaining(session.remainingSeconds);
+        $('examMode').innerHTML = ui.examModeBadge(session.mode) + (session.title ? ` <span class="small fw-semibold">${esc(session.title)}</span>` : '');
+        if (feedbackMode) {
+            $('timer').classList.add('d-none');
+            $('finishButton').querySelector('span').textContent = 'Bitir';
+            $('finishModalTitle').textContent = 'Bitir';
+            $('examHelp').innerHTML = '<i class="bi bi-lightbulb me-1"></i>Süre yok. Her cevaptan sonra doğrusu ve çözümü gösterilir; verilen cevap değiştirilemez. Kısayollar: A–E şık seçer, ← → sorular arasında geçer.';
+        }
         $('questionCount').textContent = session.questionCount;
         const firstBlank = session.questions.findIndex((q) => !q.selectedOption);
         current = firstBlank >= 0 ? firstBlank : 0;
@@ -249,8 +324,10 @@
         $('examLoading').classList.add('d-none');
         $('examView').classList.remove('d-none');
 
-        tick();
-        timerHandle = setInterval(tick, 500);
+        if (!feedbackMode) {
+            tick();
+            timerHandle = setInterval(tick, 500);
+        }
         resyncHandle = setInterval(resync, RESYNC_MS);
     });
 })();

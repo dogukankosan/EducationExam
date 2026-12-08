@@ -33,6 +33,24 @@ public enum ExamStatus : byte
     TimedOut = 3
 }
 
+public enum ExamMode : byte
+{
+    /// <summary>Timed, answers hidden until finish, counts in the league.</summary>
+    Standard = 1,
+    /// <summary>Untimed, each answer is locked and checked immediately. Not in the league.</summary>
+    Practice = 2,
+    /// <summary>Re-solving the user's wrong/blank questions; behaves like Practice. Not in the league.</summary>
+    Review = 3,
+    /// <summary>Template-based full mock exam with sections; timed, counts in the league.</summary>
+    Mock = 4
+}
+
+public static class ExamModes
+{
+    public static bool IsTimed(this ExamMode mode) => mode is ExamMode.Standard or ExamMode.Mock;
+    public static bool HasInstantFeedback(this ExamMode mode) => mode is ExamMode.Practice or ExamMode.Review;
+}
+
 public enum AiProviderType : byte
 {
     Gemini = 1,

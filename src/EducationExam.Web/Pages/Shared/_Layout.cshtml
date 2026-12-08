@@ -19,7 +19,7 @@
 <body data-auth="@auth" class="@(auth == "anon" ? "" : "auth-pending")">
     @if (!bare)
     {
-        <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom sticky-top">
+        <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom sticky-top">
             <div class="container">
                 <a class="navbar-brand fw-semibold" href="/"><i class="bi bi-mortarboard-fill text-primary me-1"></i>Sınav Hazırlık</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menüyü aç">
@@ -29,6 +29,7 @@
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house me-1"></i>Ana Sayfa</a></li>
                         <li class="nav-item"><a class="nav-link" href="/sinavlarim"><i class="bi bi-journal-check me-1"></i>Sınavlarım</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/yanlislarim"><i class="bi bi-arrow-repeat me-1"></i>Yanlışlarım</a></li>
                         <li class="nav-item"><a class="nav-link" href="/lig"><i class="bi bi-trophy me-1"></i>Lig</a></li>
                         <li class="nav-item dropdown d-none" data-admin-only>
                             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-admin-menu>
@@ -37,6 +38,7 @@
                             <ul class="dropdown-menu">
                                 <li><a class="dropdown-item" href="/admin/sorular"><i class="bi bi-question-square me-2"></i>Sorular</a></li>
                                 <li><a class="dropdown-item" href="/admin/kategoriler"><i class="bi bi-diagram-3 me-2"></i>Kategoriler</a></li>
+                                <li><a class="dropdown-item" href="/admin/denemeler"><i class="bi bi-journal-text me-2"></i>Deneme şablonları</a></li>
                                 <li><a class="dropdown-item" href="/admin/yapay-zeka"><i class="bi bi-robot me-2"></i>Yapay Zeka</a></li>
                                 <li><a class="dropdown-item" href="/admin/kullanicilar"><i class="bi bi-people me-2"></i>Kullanıcılar</a></li>
                                 <li><a class="dropdown-item" href="/admin/ayarlar"><i class="bi bi-gear me-2"></i>Ayarlar</a></li>

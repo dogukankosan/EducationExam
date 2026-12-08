@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddSingleton<Features.Settings.ISettingsService, Features.Settings.SettingsService>();
         services.AddScoped<Features.Exams.IExamService, Features.Exams.ExamService>();
         services.AddScoped<Features.League.ILeagueService, Features.League.LeagueService>();
+        services.AddScoped<Features.Mock.IMockTemplateService, Features.Mock.MockTemplateService>();
         services.AddScoped<Features.Ai.IAiProviderService, Features.Ai.AiProviderService>();
         services.AddScoped<Features.Ai.IQuestionGenerationService, Features.Ai.QuestionGenerationService>();
         return services;

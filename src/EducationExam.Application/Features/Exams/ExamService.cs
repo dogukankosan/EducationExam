@@ -3,6 +3,7 @@ using EducationExam.Application.Abstractions;
 using EducationExam.Application.Abstractions.Time;
 using EducationExam.Application.Common;
 using EducationExam.Application.Features.Categories;
+using EducationExam.Application.Features.Mock;
 using EducationExam.Application.Features.Settings;
 using EducationExam.Domain.Enums;
 using FluentValidation;
@@ -15,7 +16,10 @@ public interface IExamService
     Task<Result<ExamSessionDto>> StartAsync(StartExamRequest request, CancellationToken ct);
     Task<ExamSessionDto?> GetActiveAsync(CancellationToken ct);
     Task<Result<ExamViewDto>> GetAsync(long examId, CancellationToken ct);
-    Task<Result> SaveAnswerAsync(long examId, byte orderNo, SaveAnswerRequest request, CancellationToken ct);
+    /// <summary>Null on success in timed modes; feedback (correct answer, explanation) in Practice/Review.</summary>
+    Task<Result<AnswerFeedbackDto?>> SaveAnswerAsync(long examId, byte orderNo, SaveAnswerRequest request, CancellationToken ct);
+    Task<ReviewSummaryDto> GetReviewSummaryAsync(CancellationToken ct);
+    Task<Result<ExamSessionDto>> StartMockAsync(StartMockRequest request, CancellationToken ct);
     Task<Result<ExamResultDto>> FinishAsync(long examId, CancellationToken ct);
     Task<Result<PagedResult<ExamListItemDto>>> ListAsync(int? userId, int? page, int? pageSize, CancellationToken ct);
 
@@ -25,6 +29,7 @@ public interface IExamService
 
 public sealed class ExamService(
     IExamRepository exams,
+    IMockTemplateRepository mockTemplates,
     ICategoryService categoryService,
     ISettingsService settingsService,
     ICurrentUser currentUser,
@@ -35,6 +40,9 @@ public sealed class ExamService(
     private static readonly Error NotFound = Error.NotFound("Sınav bulunamadı.");
     private static readonly Error Unauthenticated = Error.Unauthorized("Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.");
 
+    /// <summary>Untimed (practice/review) sessions are closed automatically after this long.</summary>
+    private static readonly TimeSpan UntimedLifetime = TimeSpan.FromHours(24);
+
     public async Task<Result<ExamSessionDto>> StartAsync(StartExamRequest request, CancellationToken ct)
     {
         if (currentUser.UserId is not { } userId)
@@ -42,13 +50,10 @@ public sealed class ExamService(
         if (await startValidator.ValidateToErrorAsync(request, ct) is { } validationError)
             return validationError;
 
-        if (await exams.GetActiveExamIdAsync(userId, ct) is { } activeId)
-        {
-            // Lazily close it if time is already up; otherwise the user must continue it.
-            if (!await CloseIfExpiredAsync(activeId, ct))
-                return Error.Conflict($"Devam eden bir sınavınız var. Önce onu tamamlayın. (Sınav no: {activeId})");
-        }
+        if (await EnsureNoActiveExamAsync(userId, ct) is { } activeError)
+            return activeError;
 
+        var mode = request.Mode ?? ExamMode.Standard;
         var settings = await settingsService.GetExamSettingsAsync(ct);
         var index = await categoryService.GetIndexAsync(ct);
         var difficulties = await categoryService.GetDifficultyMapAsync(ct);
@@ -69,28 +74,132 @@ public sealed class ExamService(
         if (difficultyIds.Any(id => !difficulties.ContainsKey(id)))
             return Error.Validation(new Dictionary<string, string[]> { ["DifficultyIds"] = ["Seçilen zorluk seviyelerinden biri bulunamadı."] });
 
-        var criteria = new DrawCriteria(userId, categoryIds, difficultyIds);
-        var questionIds = await exams.DrawQuestionIdsAsync(criteria, settings.QuestionCount, ct);
-        if (questionIds.Count < settings.QuestionCount)
+        IReadOnlyList<int> questionIds;
+        if (mode == ExamMode.Review)
         {
-            return Error.Conflict(
-                $"Seçtiğiniz kriterlerde yeterli soru yok ({questionIds.Count}/{settings.QuestionCount}). Farklı kategori veya zorluk seçin.");
+            var allowed = categoryIds.ToHashSet();
+            questionIds = (await exams.GetReviewPoolAsync(userId, ct))
+                .Where(q => allowed.Contains(q.CategoryId))
+                .Select(q => q.QuestionId)
+                .OrderBy(_ => Random.Shared.Next())
+                .Take(settings.QuestionCount)
+                .ToList();
+            if (questionIds.Count == 0)
+                return Error.Conflict("Seçtiğiniz kategorilerde tekrar edilecek yanlış ya da boş soru yok.");
+        }
+        else
+        {
+            questionIds = await exams.DrawQuestionIdsAsync(new DrawCriteria(userId, categoryIds, difficultyIds), settings.QuestionCount, ct);
+            // Practice may run with fewer questions; a timed exam needs the full count (fair league scores).
+            if (mode == ExamMode.Practice && questionIds.Count == 0)
+                return Error.Conflict("Seçtiğiniz kriterlerde soru yok. Farklı kategori veya zorluk seçin.");
+            if (mode == ExamMode.Standard && questionIds.Count < settings.QuestionCount)
+            {
+                return Error.Conflict(
+                    $"Seçtiğiniz kriterlerde yeterli soru yok ({questionIds.Count}/{settings.QuestionCount}). Farklı kategori veya zorluk seçin.");
+            }
         }
 
         var now = clock.Now;
+        var timed = mode.IsTimed();
+        var minutes = timed ? settings.DurationMinutes : 0;
+        var expiresAt = timed ? now.AddMinutes(minutes) : now.Add(UntimedLifetime);
         var filterJson = JsonSerializer.Serialize(new { categoryIds = selectedCategories, difficultyIds });
         var examId = await exams.CreateAsync(new NewExam(
-            userId, filterJson, questionIds, (short)settings.DurationMinutes, settings.WrongPenaltyRatio,
-            now, now.AddMinutes(settings.DurationMinutes)), ct);
+            userId, mode, filterJson, questionIds, (short)minutes, settings.WrongPenaltyRatio, now, expiresAt), ct);
 
         if (examId is null)
             return Error.Conflict("Devam eden bir sınavınız var. Önce onu tamamlayın.");
 
-        logger.LogInformation("User {UserId} started exam {ExamId} ({Count} questions, {Minutes} min)",
-            userId, examId, questionIds.Count, settings.DurationMinutes);
+        logger.LogInformation("User {UserId} started {Mode} exam {ExamId} ({Count} questions, {Minutes} min)",
+            userId, mode, examId, questionIds.Count, minutes);
 
         var header = (await exams.GetHeaderAsync(examId.Value, ct))!;
         return await BuildSessionAsync(header, ct);
+    }
+
+    public async Task<Result<ExamSessionDto>> StartMockAsync(StartMockRequest request, CancellationToken ct)
+    {
+        if (currentUser.UserId is not { } userId)
+            return Unauthenticated;
+        if (await EnsureNoActiveExamAsync(userId, ct) is { } activeError)
+            return activeError;
+
+        var template = await mockTemplates.GetAsync(request.TemplateId, ct);
+        if (template is null || !template.IsActive || template.Sections.Count == 0)
+            return Error.NotFound("Deneme bulunamadı.");
+
+        var settings = await settingsService.GetExamSettingsAsync(ct);
+        var index = await categoryService.GetIndexAsync(ct);
+        var difficulties = await categoryService.GetDifficultyMapAsync(ct);
+
+        // Draw each section separately; a question is used only once even if sections share categories.
+        var questionIds = new List<int>();
+        var sectionNos = new List<byte>();
+        foreach (var section in template.Sections)
+        {
+            var categoryIds = index.Exists(section.CategoryId)
+                ? index.SelfAndDescendants(section.CategoryId).Where(index.IsEffectivelyActive).ToList()
+                : [];
+            var picked = categoryIds.Count == 0
+                ? []
+                : (await exams.DrawQuestionIdsAsync(
+                        new DrawCriteria(userId, categoryIds, difficulties.Keys.ToList()), section.QuestionCount + questionIds.Count, ct))
+                    .Where(id => !questionIds.Contains(id))
+                    .Take(section.QuestionCount)
+                    .ToList();
+            if (picked.Count < section.QuestionCount)
+                return Error.Conflict($"'{section.Name}' bölümünde yeterli soru yok ({picked.Count}/{section.QuestionCount}). Yöneticinize bildirin.");
+
+            questionIds.AddRange(picked);
+            sectionNos.AddRange(Enumerable.Repeat(section.SortOrder, picked.Count));
+        }
+
+        var now = clock.Now;
+        var filter = new MockFilter(template.Id, template.Name,
+            template.Sections.Select(s => new MockFilterSection(s.SortOrder, s.Name, s.CategoryId, s.QuestionCount)).ToList());
+        var examId = await exams.CreateAsync(new NewExam(
+            userId, ExamMode.Mock, JsonSerializer.Serialize(filter, FilterJsonOptions), questionIds, template.DurationMinutes,
+            settings.WrongPenaltyRatio, now, now.AddMinutes(template.DurationMinutes), template.Id, sectionNos), ct);
+        if (examId is null)
+            return Error.Conflict("Devam eden bir sınavınız var. Önce onu tamamlayın.");
+
+        logger.LogInformation("User {UserId} started mock exam {ExamId} from template {TemplateId} ({Count} questions, {Minutes} min)",
+            userId, examId, template.Id, questionIds.Count, template.DurationMinutes);
+
+        var header = (await exams.GetHeaderAsync(examId.Value, ct))!;
+        return await BuildSessionAsync(header, ct);
+    }
+
+    private async Task<Error?> EnsureNoActiveExamAsync(int userId, CancellationToken ct)
+    {
+        if (await exams.GetActiveExamIdAsync(userId, ct) is not { } activeId)
+            return null;
+        // Lazily close it if time is already up; otherwise the user must continue it.
+        return await CloseIfExpiredAsync(activeId, ct)
+            ? null
+            : Error.Conflict($"Devam eden bir sınavınız var. Önce onu tamamlayın. (Sınav no: {activeId})");
+    }
+
+    /// <summary>Snapshot of the template stored in Exams.FilterJson (the template may change later).</summary>
+    private sealed record MockFilter(int TemplateId, string Name, List<MockFilterSection> Sections);
+
+    private sealed record MockFilterSection(byte No, string Name, int CategoryId, int Count);
+
+    private static readonly JsonSerializerOptions FilterJsonOptions = new(JsonSerializerDefaults.Web);
+
+    private static MockFilter? ReadMockFilter(ExamHeader header)
+    {
+        if (header.Mode != ExamMode.Mock)
+            return null;
+        try
+        {
+            return JsonSerializer.Deserialize<MockFilter>(header.FilterJson, FilterJsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     public async Task<ExamSessionDto?> GetActiveAsync(CancellationToken ct)
@@ -127,7 +236,7 @@ public sealed class ExamService(
         return new ExamViewDto(true, null, await BuildResultAsync(header, ct));
     }
 
-    public async Task<Result> SaveAnswerAsync(long examId, byte orderNo, SaveAnswerRequest request, CancellationToken ct)
+    public async Task<Result<AnswerFeedbackDto?>> SaveAnswerAsync(long examId, byte orderNo, SaveAnswerRequest request, CancellationToken ct)
     {
         if (currentUser.UserId is not { } userId)
             return Unauthenticated;
@@ -140,14 +249,19 @@ public sealed class ExamService(
                 return Error.Validation(new Dictionary<string, string[]> { ["SelectedOption"] = ["Cevap A, B, C, D veya E olmalıdır."] });
         }
 
-        var now = clock.Now;
-        if (await exams.SaveAnswerAsync(examId, userId, orderNo, option, now, ct))
-            return Result.Success();
-
-        // Find out why it failed, without revealing other users' exams.
         var header = await exams.GetHeaderAsync(examId, ct);
         if (header is null || header.UserId != userId)
-            return NotFound;
+            return NotFound; // do not reveal other users' exams
+
+        var feedbackMode = header.Mode.HasInstantFeedback();
+        if (feedbackMode && option is null)
+            return Error.Validation(new Dictionary<string, string[]> { ["SelectedOption"] = ["Pratikte cevap boş bırakılamaz."] });
+
+        var now = clock.Now;
+        if (await exams.SaveAnswerAsync(examId, userId, orderNo, option, feedbackMode, now, ct))
+            return feedbackMode ? await FeedbackAsync(examId, orderNo, ct) : (AnswerFeedbackDto?)null;
+
+        // Find out why it failed.
         if (header.Status != ExamStatus.InProgress)
             return Error.Conflict("Bu sınav tamamlandı, cevap değiştirilemez.");
         if (header.ExpiresAt <= now)
@@ -155,7 +269,34 @@ public sealed class ExamService(
             await CloseIfExpiredAsync(examId, ct);
             return Error.Conflict("Sınav süresi doldu. Sınavınız otomatik olarak tamamlandı.");
         }
+        if (feedbackMode && (await exams.GetQuestionsAsync(examId, ct)).Any(q => q.OrderNo == orderNo))
+            return Error.Conflict("Bu soruyu zaten cevapladın; pratikte cevap değiştirilemez.");
         return Error.NotFound("Soru bulunamadı.");
+    }
+
+    private async Task<AnswerFeedbackDto?> FeedbackAsync(long examId, byte orderNo, CancellationToken ct)
+    {
+        var row = (await exams.GetQuestionsAsync(examId, ct)).First(q => q.OrderNo == orderNo);
+        return ToFeedback(row);
+    }
+
+    private static AnswerFeedbackDto? ToFeedback(ExamQuestionRow r) =>
+        r.SelectedOption is null ? null : new AnswerFeedbackDto(r.SelectedOption == r.CorrectOption, r.CorrectOption, r.Explanation);
+
+    public async Task<ReviewSummaryDto> GetReviewSummaryAsync(CancellationToken ct)
+    {
+        if (currentUser.UserId is not { } userId)
+            return new ReviewSummaryDto(0, []);
+
+        var index = await categoryService.GetIndexAsync(ct);
+        var tr = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), true);
+        var categories = (await exams.GetReviewPoolAsync(userId, ct))
+            .Where(q => index.Exists(q.CategoryId) && index.IsEffectivelyActive(q.CategoryId))
+            .GroupBy(q => q.CategoryId)
+            .Select(g => new ReviewCategoryDto(g.Key, index.PathOf(g.Key), g.Count()))
+            .OrderBy(c => c.CategoryPath, tr)
+            .ToList();
+        return new ReviewSummaryDto(categories.Sum(c => c.Count), categories);
     }
 
     public async Task<Result<ExamResultDto>> FinishAsync(long examId, CancellationToken ct)
@@ -193,8 +334,8 @@ public sealed class ExamService(
         var (p, size) = Paging.Normalize(page, pageSize);
         var (items, total) = await exams.ListByUserAsync(targetUserId, p, size, ct);
         var dtos = items.Select(e => new ExamListItemDto(
-            e.Id, e.Status.ToString(), e.StartedAt, e.FinishedAt, e.QuestionCount,
-            e.CorrectCount, e.WrongCount, e.BlankCount, e.Net, e.Score, e.MaxScore)).ToList();
+            e.Id, e.Status.ToString(), e.Mode.ToString(), e.StartedAt, e.FinishedAt, e.QuestionCount,
+            e.CorrectCount, e.WrongCount, e.BlankCount, e.Net, e.Score, e.MaxScore, ReadMockFilter(e)?.Name)).ToList();
 
         return new PagedResult<ExamListItemDto>(dtos, total, p, size);
     }
@@ -244,12 +385,42 @@ public sealed class ExamService(
 
         var questions = rows.Select(r => new ExamSessionQuestionDto(
             r.OrderNo, index.PathOf(r.CategoryId), difficulties.TryGetValue(r.DifficultyId, out var d) ? d.Name : "?", r.Points,
-            r.Text, r.OptionA, r.OptionB, r.OptionC, r.OptionD, r.OptionE, ImageUrl(r.ImagePath), r.SelectedOption)).ToList();
+            r.Text, r.OptionA, r.OptionB, r.OptionC, r.OptionD, r.OptionE, ImageUrl(r.ImagePath), r.SelectedOption,
+            header.Mode.HasInstantFeedback() ? ToFeedback(r) : null)).ToList();
 
         return new ExamSessionDto(
-            header.Id, header.StartedAt, header.ExpiresAt, now,
+            header.Id, header.Mode.ToString(), header.Mode.IsTimed(), header.StartedAt, header.ExpiresAt, now,
             Math.Max(0, (int)(header.ExpiresAt - now).TotalSeconds),
-            questions.Count, questions.Count(q => q.SelectedOption is not null), questions);
+            questions.Count, questions.Count(q => q.SelectedOption is not null), questions,
+            ReadMockFilter(header)?.Name, SessionSections(header, rows));
+    }
+
+    private static IReadOnlyList<ExamSectionDto>? SessionSections(ExamHeader header, IReadOnlyList<ExamQuestionRow> rows)
+    {
+        if (ReadMockFilter(header) is not { } filter)
+            return null;
+        return filter.Sections
+            .Select(s => (s, items: rows.Where(r => r.SectionNo == s.No).ToList()))
+            .Where(x => x.items.Count > 0)
+            .Select(x => new ExamSectionDto(x.s.No, x.s.Name, x.items.Min(r => r.OrderNo), x.items.Max(r => r.OrderNo)))
+            .ToList();
+    }
+
+    private static IReadOnlyList<ExamSectionResultDto>? ResultSections(ExamHeader header, IReadOnlyList<ExamQuestionRow> rows)
+    {
+        if (ReadMockFilter(header) is not { } filter)
+            return null;
+        return filter.Sections
+            .Select(s => (s, items: rows.Where(r => r.SectionNo == s.No).ToList()))
+            .Where(x => x.items.Count > 0)
+            .Select(x =>
+            {
+                var correct = x.items.Count(r => r.IsCorrect == true);
+                var wrong = x.items.Count(r => r.IsCorrect == false);
+                return new ExamSectionResultDto(x.s.No, x.s.Name, x.items.Count, correct, wrong, x.items.Count - correct - wrong,
+                    correct - wrong * header.WrongPenaltyRatio, x.items.Sum(r => r.EarnedPoints ?? 0));
+            })
+            .ToList();
     }
 
     private async Task<ExamResultDto> BuildResultAsync(ExamHeader header, CancellationToken ct)
@@ -263,14 +434,14 @@ public sealed class ExamService(
             r.Text, r.OptionA, r.OptionB, r.OptionC, r.OptionD, r.OptionE, ImageUrl(r.ImagePath),
             r.SelectedOption, r.CorrectOption,
             r.SelectedOption is null ? "Blank" : r.IsCorrect == true ? "Correct" : "Wrong",
-            r.Points, r.EarnedPoints ?? 0, r.Explanation)).ToList();
+            r.Points, r.EarnedPoints ?? 0, r.Explanation, r.SectionNo)).ToList();
 
         var end = header.FinishedAt ?? clock.Now;
         return new ExamResultDto(
-            header.Id, header.UserId, header.UserName, header.Status.ToString(), header.StartedAt, header.FinishedAt,
+            header.Id, header.UserId, header.UserName, header.Status.ToString(), header.Mode.ToString(), header.StartedAt, header.FinishedAt,
             Math.Max(0, (int)(end - header.StartedAt).TotalSeconds), header.QuestionCount,
             header.CorrectCount, header.WrongCount, header.BlankCount, header.Net, header.Score, header.MaxScore,
-            header.WrongPenaltyRatio, questions);
+            header.WrongPenaltyRatio, questions, ReadMockFilter(header)?.Name, ResultSections(header, rows));
     }
 
     private static string? ImageUrl(string? path) => path is null ? null : $"/uploads/{path}";

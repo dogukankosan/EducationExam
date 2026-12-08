@@ -21,7 +21,7 @@ public sealed class LeagueRepository(ISqlConnectionFactory db) : ILeagueReposito
                        SUM(CAST(BlankCount AS INT)) AS BlankCount,
                        SUM(Net) AS Net, SUM(Score) AS Score
                 FROM dbo.Exams
-                WHERE Status IN (2, 3) AND FinishedAt >= @start AND FinishedAt < @end
+                WHERE Status IN (2, 3) AND Mode IN (1, 4) AND FinishedAt >= @start AND FinishedAt < @end
                 GROUP BY UserId
             )
             SELECT RANK() OVER (ORDER BY ISNULL(s.Score, 0) DESC, ISNULL(s.Net, 0) DESC) AS Rank,
@@ -62,7 +62,7 @@ public sealed class LeagueRepository(ISqlConnectionFactory db) : ILeagueReposito
             """
             SELECT TOP (@top) StartedAt, FinishedAt, Status, CorrectCount, WrongCount, BlankCount, Net, Score
             FROM dbo.Exams
-            WHERE UserId = @userId AND Status IN (2, 3)
+            WHERE UserId = @userId AND Status IN (2, 3) AND Mode IN (1, 4)
             ORDER BY FinishedAt DESC
             """, new { userId, top }, cancellationToken: ct))).AsList();
     }

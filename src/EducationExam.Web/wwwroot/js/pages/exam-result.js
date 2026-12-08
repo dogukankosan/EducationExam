@@ -67,7 +67,8 @@
         const r = view.result;
         const owner = r.userId !== user.id ? ` · Kullanıcı: <strong>${esc(r.userName)}</strong>` : '';
         document.getElementById('resultMeta').innerHTML =
-            `${ui.formatDateTime(r.startedAt)} · Süre: ${ui.formatDuration(r.usedSeconds)} · ${ui.examStatusBadge(r.status)}${owner}`;
+            `${ui.examModeBadge(r.mode)} ${ui.formatDateTime(r.startedAt)} · Süre: ${ui.formatDuration(r.usedSeconds)} · ${ui.examStatusBadge(r.status)}${owner}` +
+            (r.mode === 'Practice' || r.mode === 'Review' ? ' · <span class="small">Lige sayılmaz</span>' : '');
 
         const penalty = Number(r.wrongPenaltyRatio) > 0 ? `Her yanlış, sorunun puanının %${ui.formatNumber(r.wrongPenaltyRatio * 100)}'i kadar düşürür` : 'Yanlışlar puan düşürmez';
         document.getElementById('resultStats').innerHTML =
@@ -78,6 +79,15 @@
             stat('Puan', `${ui.formatNumber(r.score)}<span class="fs-6 text-body-secondary"> / ${ui.formatNumber(r.maxScore)}</span>`, 'warning', 'star') +
             stat('Soru', r.questionCount, 'info', 'list-ol') +
             `<div class="col-12 small text-body-secondary"><i class="bi bi-info-circle me-1"></i>${penalty}. Net = doğru − yanlış × ${ui.formatNumber(r.wrongPenaltyRatio)}.</div>`;
+
+        if (r.title) document.querySelector('#resultView h1').textContent = r.title;
+        if (r.sections?.length) {
+            document.getElementById('resultSectionsCard').classList.remove('d-none');
+            document.getElementById('resultSections').innerHTML = r.sections.map((s) => `<tr>
+                <td>${esc(s.name)}</td><td class="text-center">${s.questionCount}</td>
+                <td class="text-center"><span class="text-success">${s.correctCount}</span> / <span class="text-danger">${s.wrongCount}</span> / ${s.blankCount}</td>
+                <td class="text-end">${ui.formatNumber(s.net)}</td><td class="text-end fw-semibold">${ui.formatNumber(s.score)}</td></tr>`).join('');
+        }
 
         const list = document.getElementById('resultQuestions');
         list.innerHTML = r.questions.map(questionCard).join('');

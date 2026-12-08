@@ -18,7 +18,9 @@
         const session = await api.get('/api/exams/active');
         if (!session) return false;
         document.getElementById('activeExam').classList.remove('d-none');
+        document.getElementById('activeMode').innerHTML = ui.examModeBadge(session.mode);
         document.getElementById('activeAnswered').textContent = `${session.answeredCount}/${session.questionCount} soru cevaplandı`;
+        document.getElementById('activeRemainingBox').classList.toggle('d-none', !session.isTimed);
         document.getElementById('activeRemaining').textContent = ui.formatDuration(session.remainingSeconds);
         document.getElementById('activeContinue').href = `/sinav/${session.id}`;
         document.querySelector('#startForm [type=submit]').disabled = true;
@@ -100,10 +102,51 @@
                 ? 'Devam etmek için tıkla'
                 : `${e.correctCount} D · ${e.wrongCount} Y · ${e.blankCount} B — Net ${ui.formatNumber(e.net)} · ${ui.formatNumber(e.score)}/${ui.formatNumber(e.maxScore)} puan`;
             return `<a class="list-group-item list-group-item-action" href="${href}">
-                <div class="d-flex justify-content-between"><span class="small">${ui.formatDateTime(e.startedAt)}</span>${ui.examStatusBadge(e.status)}</div>
+                <div class="d-flex justify-content-between gap-1"><span class="small">${ui.formatDateTime(e.startedAt)}</span><span>${ui.examModeBadge(e.mode)} ${ui.examStatusBadge(e.status)}</span></div>
                 <div class="small text-body-secondary">${detail}</div>
             </a>`;
         }).join('');
+    }
+
+    async function loadMocks(hasActive) {
+        let list;
+        try {
+            list = await api.get('/api/mock-templates');
+        } catch {
+            return; // optional card
+        }
+        if (!list.length) return;
+        document.getElementById('mockCard').classList.remove('d-none');
+        const box = document.getElementById('mockList');
+        box.innerHTML = list.map((t) => `<div class="list-group-item">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="fw-semibold">${esc(t.name)}</div>
+                    <div class="small text-body-secondary"><i class="bi bi-list-ol me-1"></i>${t.totalQuestions} soru · <i class="bi bi-stopwatch ms-1 me-1"></i>${t.durationMinutes} dk · ${t.sections.map((s) => `${esc(s.name)} ${s.questionCount}`).join(', ')}</div>
+                    ${t.description ? `<div class="small mt-1">${esc(t.description)}</div>` : ''}
+                </div>
+                ${t.isReady
+                    ? `<button type="button" class="btn btn-outline-dark" data-mock="${t.id}" ${hasActive ? 'disabled' : ''}><i class="bi bi-play-fill me-1"></i>Başla</button>`
+                    : '<span class="badge text-bg-light" title="Bazı bölümlerde yeterli soru yok">Hazırlanıyor</span>'}
+            </div></div>`).join('');
+
+        box.addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-mock]');
+            if (!btn) return;
+            const t = list.find((x) => x.id === Number(btn.dataset.mock));
+            const ok = await ui.confirmDialog(
+                `${t.totalQuestions} soru, ${t.durationMinutes} dakika. Süre başladıktan sonra durmaz; sonuç lige sayılır.`,
+                { title: t.name, okText: 'Denemeyi başlat' });
+            if (!ok) return;
+            ui.setBusy(btn, true);
+            try {
+                const exam = await api.post('/api/exams/mock', { templateId: t.id });
+                location.href = `/sinav/${exam.id}`;
+            } catch (err) {
+                ui.setBusy(btn, false);
+                ui.toast(err.message, 'danger');
+            }
+        });
     }
 
     App.onReady(async () => {
@@ -116,16 +159,28 @@
         });
 
         try {
-            const [tree, levels] = await Promise.all([api.get('/api/categories'), api.get('/api/difficulty-levels'), loadActive()]);
+            const [tree, levels, hasActive] = await Promise.all([api.get('/api/categories'), api.get('/api/difficulty-levels'), loadActive()]);
             renderCategories(tree);
             renderDifficulties(levels);
+            loadMocks(hasActive);
         } catch (e) {
             ui.showAlert(document.getElementById('startForm'), e.message);
         }
 
+        const selectedMode = () => document.querySelector('#modeGroup input:checked').value;
+        const updateMode = () => {
+            const practice = selectedMode() === 'Practice';
+            document.getElementById('modeHint').textContent = practice
+                ? 'Süre yok; her cevaptan sonra doğrusu ve çözümü gösterilir. Lige sayılmaz.'
+                : 'Süreli; cevaplar sınav bitince gösterilir. Sonuç lige sayılır.';
+            document.querySelector('#startButton span').textContent = practice ? 'Pratiğe başla' : 'Sınavı başlat';
+        };
+        document.getElementById('modeGroup').addEventListener('change', updateMode);
+        updateMode();
+
         ui.bindForm(document.getElementById('startForm'), async () => {
             const difficultyIds = [...document.querySelectorAll('[data-difficulty]:checked')].map((b) => Number(b.value));
-            const exam = await api.post('/api/exams', { categoryIds: selectedCategoryIds(), difficultyIds });
+            const exam = await api.post('/api/exams', { categoryIds: selectedCategoryIds(), difficultyIds, mode: selectedMode() });
             location.href = `/sinav/${exam.id}`;
         });
     });

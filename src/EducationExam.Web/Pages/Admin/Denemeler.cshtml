@@ -1,0 +1,67 @@
+@page "/admin/denemeler"
+@{
+    ViewData["Title"] = "Deneme şablonları";
+    ViewData["Auth"] = "admin";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-journal-text me-2"></i>Deneme şablonları</h1>
+        <p class="text-body-secondary mb-0">Gerçek sınav düzeninde, bölümlere ayrılmış deneme sınavları. Kullanıcılar aktif ve hazır şablonları ana sayfada görür.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="newTemplateButton"><i class="bi bi-plus-circle me-1"></i>Yeni şablon</button>
+</div>
+
+<div id="templateList" class="row g-3">
+    <div class="col-12 text-center text-body-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor…</div>
+</div>
+
+<div class="modal fade" id="templateModal" tabindex="-1" aria-labelledby="templateModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="templateForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="templateModalTitle">Şablon</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert d-none" data-form-alert></div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="tName">Ad</label>
+                        <input class="form-control" id="tName" name="name" maxlength="100" placeholder="Örnek: KPSS GY-GK Denemesi" required />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="tDuration">Süre (dakika)</label>
+                        <input type="number" class="form-control" id="tDuration" name="durationMinutes" min="5" max="300" required />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="tDescription">Açıklama <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+                        <textarea class="form-control" id="tDescription" name="description" rows="2" maxlength="500"></textarea>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold">Bölümler</span>
+                    <span class="small text-body-secondary">Toplam <strong id="tTotal">0</strong> soru</span>
+                </div>
+                <div id="sectionRows" class="d-grid gap-2 mb-2"></div>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="addSection"><i class="bi bi-plus-lg me-1"></i>Bölüm ekle</button>
+                <div class="form-text">Her bölüm, seçilen kategori ve alt kategorilerindeki yayındaki sorulardan çekilir. En fazla 20 bölüm, toplam 200 soru.</div>
+
+                <div class="form-check form-switch mt-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="tActive" name="isActive" checked />
+                    <label class="form-check-label" for="tActive">Aktif (kullanıcılar görebilir)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/admin-mocks.js"></script>
+}

@@ -84,6 +84,11 @@ tests/EducationExam.Tests         Unit + integration tests
 - Points, correct option and penalty ratio are snapshotted at exam start
 - Timed-out exams are closed lazily on next access and by a background job every minute (finish time = expiry time)
 - Running exams are visible only to their owner; admins can view finished exams of everyone
+- Modes (`Exams.Mode`): Standard=1, Practice=2, Review=3, Mock=4. Only Standard and Mock count in the league; one active exam per user regardless of mode
+  - Practice (`POST /api/exams {mode:"Practice"}`): untimed (duration 0, expires after 24 h), takes as many questions as available (≤20); each answer is final and `PUT .../answers/{n}` returns 200 `{isCorrect, correctOption, explanation}` (blank not allowed, second answer 409)
+  - Review ("Yanlışlarım", `mode:"Review"`): untimed like Practice; draws from questions whose latest answer in a finished exam was wrong or blank (still published), optionally filtered by categories; answered correctly → leaves the pool. `GET /api/exams/review-summary` = total + per-category counts
+  - Mock (`POST /api/exams/mock {templateId}`): admin-defined template (name, duration 5–300 min, 1–20 sections of category + count, total ≤200). Questions drawn per section without duplicates, ordered by section (`ExamQuestions.SectionNo`); template snapshot stored in `FilterJson` so later template edits don't change old exams. Result shows per-section D/Y/B, net, score. Not enough questions in a section → 409 naming the section
+  - Templates: `GET /api/mock-templates` (active, users), `api/admin/mock-templates` CRUD; delete of a used template deactivates it; a category used by a template cannot be deleted
 
 ## League
 - Weekly league resets Monday 00:00; monthly and all-time rankings too
@@ -95,7 +100,7 @@ tests/EducationExam.Tests         Unit + integration tests
 ## Web UI
 - Browser talks only to the Web site; Web proxies `/api/*` and `/uploads/*` to the API (YARP) and adds `X-Api-Key` server-side (key never reaches the browser)
   - Web sets `X-Forwarded-For`; API honours it only for clients with `ApiClients.IsTrustedProxy = 1` (Web), so per-IP rate limits, lockouts and logs see the real IP
-- Razor Pages provide the layout only; all data via JS → API. Pages: `/giris`, `/sifre-degistir`, `/profil`, `/hata/{code}`, `/` (start exam), `/sinav/{id}`, `/sinav/{id}/sonuc`, `/sinavlarim`, `/lig`, `/lig/kullanici/{id}`
+- Razor Pages provide the layout only; all data via JS → API. Pages: `/giris`, `/sifre-degistir`, `/profil`, `/hata/{code}`, `/` (start exam), `/sinav/{id}`, `/sinav/{id}/sonuc`, `/sinavlarim`, `/yanlislarim`, `/lig`, `/lig/kullanici/{id}`
 - Admin pages (`data-auth="admin"`, "Yönetim" navbar menu shown only to admins):
   - `/admin/sorular`: status tabs (default Draft = awaiting approval), filters kept in the URL, bulk publish/draft/archive, delete, JSON import (template download, file or paste; imported as Draft, result with skipped items)
   - `/admin/sorular/yeni`, `/admin/sorular/{id}`: editor (save as draft or save & publish), status actions, image upload/replace/remove (only after the question is saved)
@@ -103,6 +108,7 @@ tests/EducationExam.Tests         Unit + integration tests
   - `/admin/yapay-zeka`: question generation form (results incl. provider attempts), provider CRUD with connection test; stored key shown only as hint, empty key on edit keeps it
   - `/admin/kullanicilar`: list/filter, create, edit (role, active), reset password, unlock
   - `/admin/ayarlar`: dynamic settings grouped, only changed values are sent
+  - `/admin/denemeler`: mock exam templates (sections with category + question count, available published count shown)
   - Destructive actions use `App.ui.confirmDialog`
 - Avatars: users upload their own picture on `/profil` (`POST/DELETE /api/me/avatar`); center-cropped square, max 256 px, WebP, `Uploads/Images/Avatars/yyyy/MM`, old file deleted on replace
   - Shown in navbar, profile, league table, user stats and admin user list; without a picture, initials on a color derived from the name (`App.ui.avatarHtml`)

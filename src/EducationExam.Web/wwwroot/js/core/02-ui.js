@@ -172,6 +172,21 @@
         return `<span class="badge text-bg-${color}">${escapeHtml(text)}</span>`;
     }
 
+    const EXAM_MODE = {
+        Standard: ['Sınav', 'primary', 'stopwatch'],
+        Practice: ['Pratik', 'info', 'lightbulb'],
+        Review: ['Yanlışlarım', 'warning', 'arrow-repeat'],
+        Mock: ['Deneme', 'dark', 'journal-text']
+    };
+
+    function examModeLabel(mode) {
+        return (EXAM_MODE[mode] || [mode])[0];
+    }
+
+    function examModeBadge(mode) {
+        const [text, color, icon] = EXAM_MODE[mode] || [mode, 'secondary', 'question'];
+        return `<span class="badge text-bg-${color}-subtle border border-${color}-subtle text-${color}-emphasis"><i class="bi bi-${icon} me-1"></i>${escapeHtml(text)}</span>`;
+    }
     /** CSP forbids style attributes in markup; widths are set from data-width after rendering. */
     function applyWidths(root) {
         (root || document).querySelectorAll('[data-width]').forEach((el) => {
@@ -256,6 +271,6 @@
 
     App.ui = {
         escapeHtml, formatDateTime, formatDate, formatNumber, formatDuration, formatClock, examStatusBadge, applyWidths, emptyState,
-        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme, pagerHtml, bindPager, confirmDialog, avatarHtml
+        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme, pagerHtml, bindPager, confirmDialog, avatarHtml, examModeBadge, examModeLabel
     };
 })();

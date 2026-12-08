@@ -44,7 +44,7 @@ public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository
 {
     private const string HeaderSelect =
         """
-        SELECT e.Id, e.UserId, u.UserName, e.Status, e.FilterJson, e.QuestionCount, e.DurationMinutes, e.WrongPenaltyRatio,
+        SELECT e.Id, e.UserId, u.UserName, e.Status, e.Mode, e.FilterJson, e.QuestionCount, e.DurationMinutes, e.WrongPenaltyRatio,
                e.StartedAt, e.ExpiresAt, e.FinishedAt, e.CorrectCount, e.WrongCount, e.BlankCount, e.Net, e.Score,
                (SELECT ISNULL(SUM(eq.Points), 0) FROM dbo.ExamQuestions eq WHERE eq.ExamId = e.Id) AS MaxScore
         FROM dbo.Exams e
@@ -89,23 +89,23 @@ public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository
         {
             var examId = await c.ExecuteScalarAsync<long>(new CommandDefinition(
                 """
-                INSERT INTO dbo.Exams (UserId, Status, FilterJson, QuestionCount, DurationMinutes, WrongPenaltyRatio, StartedAt, ExpiresAt)
+                INSERT INTO dbo.Exams (UserId, Status, Mode, MockTemplateId, FilterJson, QuestionCount, DurationMinutes, WrongPenaltyRatio, StartedAt, ExpiresAt)
                 OUTPUT INSERTED.Id
-                VALUES (@UserId, 1, @FilterJson, @QuestionCount, @DurationMinutes, @WrongPenaltyRatio, @StartedAt, @ExpiresAt)
+                VALUES (@UserId, 1, @Mode, @MockTemplateId, @FilterJson, @QuestionCount, @DurationMinutes, @WrongPenaltyRatio, @StartedAt, @ExpiresAt)
                 """,
                 new
                 {
-                    exam.UserId, exam.FilterJson, QuestionCount = (byte)exam.QuestionIds.Count, exam.DurationMinutes,
+                    exam.UserId, Mode = (byte)exam.Mode, exam.MockTemplateId, exam.FilterJson, QuestionCount = (byte)exam.QuestionIds.Count, exam.DurationMinutes,
                     exam.WrongPenaltyRatio, exam.StartedAt, exam.ExpiresAt
                 }, tx, cancellationToken: ct));
 
             // Snapshot points and correct option; order is the random draw order.
-            var order = exam.QuestionIds.Select((id, i) => new { Id = id, OrderNo = (byte)(i + 1) }).ToList();
+            var order = exam.QuestionIds.Select((id, i) => new { Id = id, OrderNo = (byte)(i + 1), SectionNo = exam.SectionNos?[i] }).ToList();
             await c.ExecuteAsync(new CommandDefinition(
                 """
-                INSERT INTO dbo.ExamQuestions (ExamId, OrderNo, QuestionId, Points, CorrectOption)
-                SELECT @examId, o.OrderNo, q.Id, d.Points, q.CorrectOption
-                FROM OPENJSON(@order) WITH (Id INT '$.Id', OrderNo TINYINT '$.OrderNo') o
+                INSERT INTO dbo.ExamQuestions (ExamId, OrderNo, QuestionId, Points, CorrectOption, SectionNo)
+                SELECT @examId, o.OrderNo, q.Id, d.Points, q.CorrectOption, o.SectionNo
+                FROM OPENJSON(@order) WITH (Id INT '$.Id', OrderNo TINYINT '$.OrderNo', SectionNo TINYINT '$.SectionNo') o
                 JOIN dbo.Questions q ON q.Id = o.Id
                 JOIN dbo.DifficultyLevels d ON d.Id = q.DifficultyId
                 """,
@@ -135,7 +135,7 @@ public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository
             """
             SELECT eq.OrderNo, eq.QuestionId, q.CategoryId, q.DifficultyId, q.Text,
                    q.OptionA, q.OptionB, q.OptionC, q.OptionD, q.OptionE, q.ImagePath, q.Explanation,
-                   eq.Points, eq.CorrectOption, eq.SelectedOption, eq.IsCorrect, eq.EarnedPoints
+                   eq.Points, eq.CorrectOption, eq.SelectedOption, eq.IsCorrect, eq.EarnedPoints, eq.SectionNo
             FROM dbo.ExamQuestions eq
             JOIN dbo.Questions q ON q.Id = eq.QuestionId
             WHERE eq.ExamId = @examId
@@ -143,7 +143,7 @@ public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository
             """, new { examId }, cancellationToken: ct))).AsList();
     }
 
-    public async Task<bool> SaveAnswerAsync(long examId, int userId, byte orderNo, string? option, DateTime now, CancellationToken ct)
+    public async Task<bool> SaveAnswerAsync(long examId, int userId, byte orderNo, string? option, bool lockOnce, DateTime now, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         return await c.ExecuteAsync(new CommandDefinition(
@@ -154,9 +154,29 @@ public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository
             JOIN dbo.Exams e ON e.Id = eq.ExamId
             WHERE eq.ExamId = @examId AND eq.OrderNo = @orderNo
               AND e.UserId = @userId AND e.Status = 1 AND e.ExpiresAt > @now
+              AND (@lockOnce = 0 OR (eq.SelectedOption IS NULL AND @option IS NOT NULL))
             """,
-            new { examId, userId, orderNo, option = SqlParams.Char(option), now },
+            new { examId, userId, orderNo, option = SqlParams.Char(option), lockOnce, now },
             cancellationToken: ct)) > 0;
+    }
+
+    public async Task<IReadOnlyList<ReviewPoolRow>> GetReviewPoolAsync(int userId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<ReviewPoolRow>(new CommandDefinition(
+            """
+            WITH answers AS (
+                SELECT eq.QuestionId, eq.IsCorrect,
+                       ROW_NUMBER() OVER (PARTITION BY eq.QuestionId ORDER BY e.FinishedAt DESC, e.Id DESC) AS rn
+                FROM dbo.Exams e
+                JOIN dbo.ExamQuestions eq ON eq.ExamId = e.Id
+                WHERE e.UserId = @userId AND e.Status IN (2, 3)
+            )
+            SELECT q.Id AS QuestionId, q.CategoryId
+            FROM answers a
+            JOIN dbo.Questions q ON q.Id = a.QuestionId
+            WHERE a.rn = 1 AND ISNULL(a.IsCorrect, 0) = 0 AND q.Status = 2
+            """, new { userId }, cancellationToken: ct))).AsList();
     }
 
     public async Task<bool> FinishAsync(long examId, ExamStatus status, DateTime finishedAt, CancellationToken ct)

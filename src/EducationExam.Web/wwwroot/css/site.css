@@ -75,6 +75,14 @@ body.auth-pending main {
     padding: .3rem 0;
 }
 
+/* Mock exam: section titles span the whole grid row */
+.question-grid .grid-heading {
+    grid-column: 1 / -1;
+    font-size: .8rem;
+    font-weight: 600;
+    margin-top: .25rem;
+}
+
 .question-grid .btn.current {
     outline: 3px solid var(--bs-warning);
     outline-offset: 1px;

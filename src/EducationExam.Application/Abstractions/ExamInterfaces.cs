@@ -24,6 +24,7 @@ public sealed class ExamHeader
     public int UserId { get; set; }
     public string UserName { get; set; } = string.Empty;
     public ExamStatus Status { get; set; }
+    public ExamMode Mode { get; set; }
     public string FilterJson { get; set; } = "{}";
     public byte QuestionCount { get; set; }
     public short DurationMinutes { get; set; }
@@ -58,13 +59,16 @@ public sealed class ExamQuestionRow
     public string? SelectedOption { get; set; }
     public bool? IsCorrect { get; set; }
     public decimal? EarnedPoints { get; set; }
+    public byte? SectionNo { get; set; }
 }
+
+public sealed record ReviewPoolRow(int QuestionId, int CategoryId);
 
 public sealed record DrawCriteria(int UserId, IReadOnlyCollection<int> CategoryIds, IReadOnlyCollection<byte> DifficultyIds);
 
 public sealed record NewExam(
-    int UserId, string FilterJson, IReadOnlyList<int> QuestionIds, short DurationMinutes, decimal WrongPenaltyRatio,
-    DateTime StartedAt, DateTime ExpiresAt);
+    int UserId, ExamMode Mode, string FilterJson, IReadOnlyList<int> QuestionIds, short DurationMinutes, decimal WrongPenaltyRatio,
+    DateTime StartedAt, DateTime ExpiresAt, int? MockTemplateId = null, IReadOnlyList<byte>? SectionNos = null);
 
 public interface IExamRepository
 {
@@ -79,8 +83,14 @@ public interface IExamRepository
     Task<ExamHeader?> GetHeaderAsync(long examId, CancellationToken ct);
     Task<IReadOnlyList<ExamQuestionRow>> GetQuestionsAsync(long examId, CancellationToken ct);
 
-    /// <summary>Saves (or clears) one answer only if the exam belongs to the user, is in progress and not expired.</summary>
-    Task<bool> SaveAnswerAsync(long examId, int userId, byte orderNo, string? option, DateTime now, CancellationToken ct);
+    /// <summary>
+    /// Saves (or clears) one answer only if the exam belongs to the user, is in progress and not expired.
+    /// With <paramref name="lockOnce"/> (instant-feedback modes) an answer can be given once and never changed.
+    /// </summary>
+    Task<bool> SaveAnswerAsync(long examId, int userId, byte orderNo, string? option, bool lockOnce, DateTime now, CancellationToken ct);
+
+    /// <summary>Published questions whose latest answer by the user (in a finished exam) was wrong or blank.</summary>
+    Task<IReadOnlyList<ReviewPoolRow>> GetReviewPoolAsync(int userId, CancellationToken ct);
 
     /// <summary>Scores and closes the exam if still in progress. Returns false if it was already finished.</summary>
     Task<bool> FinishAsync(long examId, ExamStatus status, DateTime finishedAt, CancellationToken ct);

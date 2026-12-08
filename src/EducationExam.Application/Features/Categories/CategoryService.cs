@@ -141,6 +141,8 @@ public sealed class CategoryService(
             return Error.Conflict("Alt kategorisi olan kategori silinemez. Önce alt kategorileri silin veya pasife alın.");
         if (await categories.HasQuestionsAsync(id, ct))
             return Error.Conflict("Sorusu olan kategori silinemez. Kategoriyi pasife alabilirsiniz.");
+        if (await categories.IsUsedByMockTemplateAsync(id, ct))
+            return Error.Conflict("Bir deneme şablonunda kullanılan kategori silinemez. Önce şablonu düzenleyin.");
 
         await categories.DeleteAsync(id, ct);
         InvalidateIndex();

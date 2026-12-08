@@ -18,6 +18,7 @@ public interface ICategoryRepository
 
     Task<bool> HasChildrenAsync(int id, CancellationToken ct);
     Task<bool> HasQuestionsAsync(int id, CancellationToken ct);
+    Task<bool> IsUsedByMockTemplateAsync(int id, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);
 }
 

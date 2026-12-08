@@ -80,6 +80,13 @@ public sealed class CategoryRepository(ISqlConnectionFactory db) : ICategoryRepo
             new { id }, cancellationToken: ct));
     }
 
+    public async Task<bool> IsUsedByMockTemplateAsync(int id, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.MockTemplateSections WHERE CategoryId = @id) THEN 1 ELSE 0 END AS BIT)",
+            new { id }, cancellationToken: ct));
+    }
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);

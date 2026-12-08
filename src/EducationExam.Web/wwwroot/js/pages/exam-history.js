@@ -38,7 +38,7 @@
                     const href = running ? `/sinav/${e.id}` : `/sinav/${e.id}/sonuc`;
                     return `<tr>
                         <td>${ui.formatDateTime(e.startedAt)}</td>
-                        <td>${ui.examStatusBadge(e.status)}</td>
+                        <td><div class="d-flex flex-wrap gap-1">${ui.examModeBadge(e.mode)} ${ui.examStatusBadge(e.status)}</div></td>
                         <td class="text-center text-success">${running ? '–' : e.correctCount}</td>
                         <td class="text-center text-danger">${running ? '–' : e.wrongCount}</td>
                         <td class="text-center">${running ? '–' : e.blankCount}</td>
