@@ -72,7 +72,7 @@ public sealed class LeagueService(
             .ToList();
 
         return new UserStatsDto(
-            user.Id, user.UserName, user.FullName,
+            user.Id, user.UserName, user.FullName, ImageUploads.Url(user.AvatarPath),
             weekly.Entries.FirstOrDefault(x => x.UserId == userId),
             monthly.Entries.FirstOrDefault(x => x.UserId == userId),
             allTime.Entries.FirstOrDefault(x => x.UserId == userId),
@@ -81,5 +81,6 @@ public sealed class LeagueService(
 
     private static LeagueEntryDto ToEntry(LeagueRow r) => new(
         (int)r.Rank, r.UserId, r.UserName, r.FullName, r.ExamCount, r.CorrectCount + r.WrongCount,
-        r.CorrectCount, r.WrongCount, r.BlankCount, r.Net, r.Score, LeaguePeriods.SuccessRate(r.CorrectCount, r.WrongCount));
+        r.CorrectCount, r.WrongCount, r.BlankCount, r.Net, r.Score, LeaguePeriods.SuccessRate(r.CorrectCount, r.WrongCount),
+        ImageUploads.Url(r.AvatarPath));
 }

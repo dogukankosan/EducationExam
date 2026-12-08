@@ -25,7 +25,7 @@ public sealed class LeagueRepository(ISqlConnectionFactory db) : ILeagueReposito
                 GROUP BY UserId
             )
             SELECT RANK() OVER (ORDER BY ISNULL(s.Score, 0) DESC, ISNULL(s.Net, 0) DESC) AS Rank,
-                   u.Id AS UserId, u.UserName, u.FullName,
+                   u.Id AS UserId, u.UserName, u.FullName, u.AvatarPath,
                    ISNULL(s.ExamCount, 0) AS ExamCount, ISNULL(s.CorrectCount, 0) AS CorrectCount,
                    ISNULL(s.WrongCount, 0) AS WrongCount, ISNULL(s.BlankCount, 0) AS BlankCount,
                    ISNULL(s.Net, 0) AS Net, ISNULL(s.Score, 0) AS Score

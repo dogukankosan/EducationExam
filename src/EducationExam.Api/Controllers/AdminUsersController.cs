@@ -37,6 +37,10 @@ public sealed class AdminUsersController(IUserService userService) : ApiControll
     public async Task<IActionResult> ResetPassword(int id, [FromBody] ResetPasswordRequest request, CancellationToken ct) =>
         FromResult(await userService.ResetPasswordAsync(id, request, ct));
 
+    [HttpDelete("{id:int}/avatar")]
+    public async Task<IActionResult> RemoveAvatar(int id, [FromServices] IAvatarService avatarService, CancellationToken ct) =>
+        FromResult(await avatarService.RemoveAsync(id, ct));
+
     [HttpPost("{id:int}/unlock")]
     public async Task<IActionResult> Unlock(int id, CancellationToken ct) =>
         FromResult(await userService.UnlockAsync(id, ct));

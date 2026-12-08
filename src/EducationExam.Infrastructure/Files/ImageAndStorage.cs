@@ -15,7 +15,33 @@ public sealed class SkiaImageProcessor(ILogger<SkiaImageProcessor> logger) : IIm
         SKEncodedImageFormat.Gif, SKEncodedImageFormat.Bmp
     ];
 
-    public (ProcessedImage? Image, ImageProcessError? Error) Process(byte[] input, int maxWidth)
+    /// <summary>Downsizes to maxWidth keeping the aspect ratio.</summary>
+    public (ProcessedImage? Image, ImageProcessError? Error) Process(byte[] input, int maxWidth) =>
+        Run(input, source =>
+        {
+            if (source.Width <= maxWidth)
+                return null;
+            var height = (int)Math.Round(source.Height * (maxWidth / (double)source.Width));
+            return source.Resize(new SKImageInfo(maxWidth, Math.Max(1, height)), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        });
+
+    /// <summary>Center-crops to a square, then scales to size x size (smaller images are not upscaled).</summary>
+    public (ProcessedImage? Image, ImageProcessError? Error) ProcessSquare(byte[] input, int size) =>
+        Run(input, source =>
+        {
+            var side = Math.Min(source.Width, source.Height);
+            var target = Math.Min(side, size);
+            var crop = SKRectI.Create((source.Width - side) / 2, (source.Height - side) / 2, side, side);
+            var result = new SKBitmap(target, target);
+            using var canvas = new SKCanvas(result);
+            using var image = SKImage.FromBitmap(source);
+            canvas.DrawImage(image, crop, SKRect.Create(target, target), new SKSamplingOptions(SKCubicResampler.Mitchell), null);
+            return result;
+        });
+
+    /// <summary>Validates and decodes (format from content), applies EXIF orientation, transforms, re-encodes as WebP
+    /// (metadata is not carried over). transform returns a new bitmap or null to keep the source.</summary>
+    private (ProcessedImage? Image, ImageProcessError? Error) Run(byte[] input, Func<SKBitmap, SKBitmap?> transform)
     {
         try
         {
@@ -31,27 +57,17 @@ public sealed class SkiaImageProcessor(ILogger<SkiaImageProcessor> logger) : IIm
             if (decoded is null)
                 return (null, ImageProcessError.InvalidImage);
 
-            // Apply EXIF orientation from phone photos, then downsize keeping aspect ratio.
             using var oriented = ApplyOrientation(decoded, codec.EncodedOrigin);
             var source = oriented ?? decoded;
 
-            SKBitmap? resized = null;
-            if (source.Width > maxWidth)
-            {
-                var height = (int)Math.Round(source.Height * (maxWidth / (double)source.Width));
-                resized = source.Resize(new SKImageInfo(maxWidth, Math.Max(1, height)), new SKSamplingOptions(SKCubicResampler.Mitchell));
-            }
+            using var transformed = transform(source);
+            var final = transformed ?? source;
+            using var image = SKImage.FromBitmap(final);
+            using var encoded = image.Encode(SKEncodedImageFormat.Webp, WebpQuality);
+            if (encoded is null)
+                return (null, ImageProcessError.InvalidImage);
 
-            using (resized)
-            {
-                var final = resized ?? source;
-                using var image = SKImage.FromBitmap(final);
-                using var encoded = image.Encode(SKEncodedImageFormat.Webp, WebpQuality);
-                if (encoded is null)
-                    return (null, ImageProcessError.InvalidImage);
-
-                return (new ProcessedImage(encoded.ToArray(), final.Width, final.Height, ".webp"), null);
-            }
+            return (new ProcessedImage(encoded.ToArray(), final.Width, final.Height, ".webp"), null);
         }
         catch (Exception ex)
         {

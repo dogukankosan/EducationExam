@@ -12,6 +12,7 @@ public sealed class User
     public bool IsActive { get; set; }
     public bool MustChangePassword { get; set; }
     public ThemePreference Theme { get; set; }
+    public string? AvatarPath { get; set; }
     public Guid SecurityStamp { get; set; }
     public short FailedLoginCount { get; set; }
     public DateTime? LockoutEnd { get; set; }

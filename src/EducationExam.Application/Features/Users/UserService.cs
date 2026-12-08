@@ -46,7 +46,7 @@ public sealed class UserService(
         var (items, total) = await users.SearchAsync(search, query.Role, query.IsActive, page, pageSize, ct);
         var now = clock.Now;
         var dtos = items.Select(u => new UserListItemDto(
-            u.Id, u.UserName, u.FullName, u.Role.ToString(), u.IsActive, IsLocked(u, now), u.LastLoginAt, u.CreatedAt)).ToList();
+            u.Id, u.UserName, u.FullName, u.Role.ToString(), u.IsActive, IsLocked(u, now), u.LastLoginAt, u.CreatedAt, ImageUploads.Url(u.AvatarPath))).ToList();
 
         return new PagedResult<UserListItemDto>(dtos, total, page, pageSize);
     }
@@ -166,5 +166,5 @@ public sealed class UserService(
 
     private UserDetailDto ToDetail(User u) => new(
         u.Id, u.UserName, u.FullName, u.Role.ToString(), u.IsActive, u.MustChangePassword, u.Theme.ToString(),
-        u.FailedLoginCount, u.LockoutEnd, IsLocked(u, clock.Now), u.LastLoginAt, u.CreatedAt, u.UpdatedAt);
+        u.FailedLoginCount, u.LockoutEnd, IsLocked(u, clock.Now), u.LastLoginAt, u.CreatedAt, u.UpdatedAt, ImageUploads.Url(u.AvatarPath));
 }

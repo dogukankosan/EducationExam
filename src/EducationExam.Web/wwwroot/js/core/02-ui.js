@@ -225,14 +225,37 @@
             document.body.appendChild(el);
             let result = false;
             const modal = bootstrap.Modal.getOrCreateInstance(el);
-            el.querySelector('[data-ok]').addEventListener('click', () => { result = true; modal.hide(); });
+            // Bootstrap ignores hide() while the show animation runs: remember the click and close once shown.
+            let shown = false;
+            el.addEventListener('shown.bs.modal', () => { shown = true; if (result) modal.hide(); });
+            el.querySelector('[data-ok]').addEventListener('click', () => { result = true; if (shown) modal.hide(); });
+            // Opened over another modal: lift this one and its backdrop above it.
+            if (document.querySelector('.modal.show')) {
+                el.style.zIndex = '1065';
+                el.addEventListener('show.bs.modal', () => setTimeout(() => {
+                    const backdrops = document.querySelectorAll('.modal-backdrop');
+                    if (backdrops.length > 1) backdrops[backdrops.length - 1].style.zIndex = '1060';
+                }));
+            }
             el.addEventListener('hidden.bs.modal', () => { el.remove(); resolve(result); });
             modal.show();
         });
     }
 
+    /** Profile picture, or initials on a color picked from the name. size: 'sm' | 'md' | 'lg' | 'xl'. */
+    function avatarHtml(person, size = 'md') {
+        const name = String(person?.fullName || person?.userName || '?').trim();
+        if (person?.avatarUrl) {
+            return `<img src="${escapeHtml(person.avatarUrl)}" class="avatar avatar-${size}" alt="" loading="lazy" />`;
+        }
+        const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toLocaleUpperCase('tr-TR')).join('') || '?';
+        let hash = 0;
+        for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+        return `<span class="avatar avatar-${size} avatar-c${hash % 8}" aria-hidden="true">${escapeHtml(initials)}</span>`;
+    }
+
     App.ui = {
         escapeHtml, formatDateTime, formatDate, formatNumber, formatDuration, formatClock, examStatusBadge, applyWidths, emptyState,
-        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme, pagerHtml, bindPager, confirmDialog
+        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme, pagerHtml, bindPager, confirmDialog, avatarHtml
     };
 })();

@@ -102,6 +102,9 @@ tests/EducationExam.Tests         Unit + integration tests
   - `/admin/kullanicilar`: list/filter, create, edit (role, active), reset password, unlock
   - `/admin/ayarlar`: dynamic settings grouped, only changed values are sent
   - Destructive actions use `App.ui.confirmDialog`
+- Avatars: users upload their own picture on `/profil` (`POST/DELETE /api/me/avatar`); center-cropped square, max 256 px, WebP, `Uploads/Images/Avatars/yyyy/MM`, old file deleted on replace
+  - Shown in navbar, profile, league table, user stats and admin user list; without a picture, initials on a color derived from the name (`App.ui.avatarHtml`)
+  - Admin can remove any user's picture (`DELETE /api/admin/users/{id}/avatar`); upload size limit = `Upload.MaxImageSizeKb` setting
 - Exam screen: remaining time from the API (monotonic local countdown, re-synced every 60 s and on tab focus); each answer saved immediately, saves serialized; clicking the chosen option again clears it; keys A–E / ← →
   - When time runs out the client waits for the server to close the exam (status TimedOut) instead of finishing it itself
 - CSP also forbids `style="..."` in markup: dynamic widths use `data-width` + `App.ui.applyWidths`

@@ -31,6 +31,7 @@
         }
         document.title = `${s.fullName} · Sınav Hazırlık`;
         document.getElementById('statsName').textContent = s.fullName;
+        document.getElementById('statsAvatar').innerHTML = ui.avatarHtml(s, 'lg');
         document.getElementById('statsUserName').textContent = s.userName;
         document.getElementById('periodCards').innerHTML =
             periodCard('Bu hafta', s.weekly) + periodCard('Bu ay', s.monthly) + periodCard('Tüm zamanlar', s.allTime);

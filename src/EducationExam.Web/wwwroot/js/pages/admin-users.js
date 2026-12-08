@@ -25,7 +25,8 @@
     function row(u) {
         const self = u.id === me.id;
         return `<tr class="${u.isActive ? '' : 'text-body-secondary'}">
-            <td><div class="fw-semibold">${esc(u.fullName)}${self ? ' <span class="badge text-bg-info">Sen</span>' : ''}</div><div class="small text-body-secondary">${esc(u.userName)}</div></td>
+            <td><div class="d-flex align-items-center gap-2">${ui.avatarHtml(u, 'md')}<div>
+                <div class="fw-semibold">${esc(u.fullName)}${self ? ' <span class="badge text-bg-info">Sen</span>' : ''}</div><div class="small text-body-secondary">${esc(u.userName)}</div></div></div></td>
             <td>${roleBadge(u.role)}</td>
             <td>${statusBadges(u)}</td>
             <td class="d-none d-md-table-cell small">${u.lastLoginAt ? ui.formatDateTime(u.lastLoginAt) : '–'}</td>
@@ -91,6 +92,8 @@
         $('uFullName').value = u.fullName;
         $('uRole').value = u.role;
         $('uActive').checked = u.isActive;
+        $('userAvatarBox').classList.toggle('d-none', !u.avatarUrl);
+        $('userAvatar').innerHTML = ui.avatarHtml(u, 'lg');
         const info = [
             ['Oluşturma', ui.formatDateTime(u.createdAt)],
             ['Güncelleme', u.updatedAt ? ui.formatDateTime(u.updatedAt) : '–'],
@@ -138,6 +141,24 @@
         load();
     }
 
+    async function removeAvatar(button) {
+        const u = editing;
+        const ok = await ui.confirmDialog(`${u.fullName} kullanıcısının profil resmi kaldırılacak.`, { title: 'Profil resmi', okText: 'Kaldır' });
+        if (!ok) return;
+        ui.setBusy(button, true);
+        try {
+            await api.delete(`/api/admin/users/${u.id}/avatar`);
+            u.avatarUrl = null;
+            $('userAvatarBox').classList.add('d-none');
+            ui.toast('Profil resmi kaldırıldı.');
+            load();
+        } catch (e) {
+            ui.toast(e.message, 'danger');
+        } finally {
+            ui.setBusy(button, false);
+        }
+    }
+
     async function unlock(id, button) {
         ui.setBusy(button, true);
         try {
@@ -155,6 +176,7 @@
         $('newUserButton').addEventListener('click', openCreate);
         ui.bindForm($('userForm'), saveUser);
         ui.bindForm($('resetForm'), resetPassword);
+        $('userAvatarRemove').addEventListener('click', (e) => removeAvatar(e.currentTarget));
         $('userModal').addEventListener('shown.bs.modal', () => (editing ? $('uFullName') : $('uUserName')).focus());
         $('resetModal').addEventListener('shown.bs.modal', () => $('rPassword').focus());
 

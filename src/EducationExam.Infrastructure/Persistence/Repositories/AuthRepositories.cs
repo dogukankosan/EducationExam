@@ -9,7 +9,7 @@ namespace EducationExam.Infrastructure.Persistence.Repositories;
 public sealed class UserRepository(ISqlConnectionFactory db) : IUserRepository
 {
     private const string Columns =
-        "Id, UserName, FullName, PasswordHash, Role, IsActive, MustChangePassword, Theme, SecurityStamp, " +
+        "Id, UserName, FullName, PasswordHash, Role, IsActive, MustChangePassword, Theme, AvatarPath, SecurityStamp, " +
         "FailedLoginCount, LockoutEnd, LastLoginAt, CreatedAt, UpdatedAt";
 
     public async Task<User?> GetByIdAsync(int id, CancellationToken ct)
@@ -133,6 +133,14 @@ public sealed class UserRepository(ISqlConnectionFactory db) : IUserRepository
         await c.ExecuteAsync(new CommandDefinition(
             "UPDATE dbo.Users SET FailedLoginCount = 0, LockoutEnd = NULL, UpdatedAt = @now WHERE Id = @id",
             new { id, now }, cancellationToken: ct));
+    }
+
+    public async Task UpdateAvatarPathAsync(int id, string? avatarPath, DateTime now, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition(
+            "UPDATE dbo.Users SET AvatarPath = @avatarPath, UpdatedAt = @now WHERE Id = @id",
+            new { id, avatarPath = SqlParams.Varchar(avatarPath, 200), now }, cancellationToken: ct));
     }
 
     public async Task UpdateThemeAsync(int id, ThemePreference theme, DateTime now, CancellationToken ct)

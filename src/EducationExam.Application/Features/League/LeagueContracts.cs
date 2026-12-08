@@ -9,7 +9,7 @@ public enum LeaguePeriod
 
 public sealed record LeagueEntryDto(
     int Rank, int UserId, string UserName, string FullName, int ExamCount, int SolvedCount,
-    int CorrectCount, int WrongCount, int BlankCount, decimal Net, decimal Score, decimal SuccessRate);
+    int CorrectCount, int WrongCount, int BlankCount, decimal Net, decimal Score, decimal SuccessRate, string? AvatarUrl);
 
 public sealed record LeagueDto(
     string Period, int Offset, DateTime? PeriodStart, DateTime? PeriodEnd, bool IsCurrent, DateTime? NextResetAt,
@@ -21,7 +21,7 @@ public sealed record CategoryStatDto(
 public sealed record RecentExamDto(DateTime StartedAt, DateTime? FinishedAt, string Status, int CorrectCount, int WrongCount, int BlankCount, decimal Net, decimal Score);
 
 public sealed record UserStatsDto(
-    int UserId, string UserName, string FullName,
+    int UserId, string UserName, string FullName, string? AvatarUrl,
     LeagueEntryDto? Weekly, LeagueEntryDto? Monthly, LeagueEntryDto? AllTime,
     IReadOnlyList<CategoryStatDto> Categories, IReadOnlyList<RecentExamDto> RecentExams);
 

@@ -103,3 +103,30 @@ body.auth-pending main {
 .w-1 {
     width: 1%;
 }
+
+/* Avatars: picture or initials */
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1;
+    vertical-align: middle;
+    user-select: none;
+}
+.avatar-sm { width: 28px; height: 28px; font-size: .75rem; }
+.avatar-md { width: 40px; height: 40px; font-size: .95rem; }
+.avatar-lg { width: 64px; height: 64px; font-size: 1.4rem; }
+.avatar-xl { width: 128px; height: 128px; font-size: 2.6rem; }
+.avatar-c0 { background-color: #2563eb; }
+.avatar-c1 { background-color: #7c3aed; }
+.avatar-c2 { background-color: #db2777; }
+.avatar-c3 { background-color: #dc2626; }
+.avatar-c4 { background-color: #ea580c; }
+.avatar-c5 { background-color: #16a34a; }
+.avatar-c6 { background-color: #0d9488; }
+.avatar-c7 { background-color: #4b5563; }

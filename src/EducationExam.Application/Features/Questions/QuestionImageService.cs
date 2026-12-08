@@ -33,30 +33,15 @@ public sealed class QuestionImageService(
             return NotFound;
 
         var limits = await settingsService.GetUploadSettingsAsync(ct);
-        var maxBytes = limits.MaxImageSizeKb * 1024L;
-        if (length <= 0)
-            return ImageError("Dosya seçilmedi veya boş.");
-        if (length > maxBytes)
-            return ImageError($"Görsel en fazla {limits.MaxImageSizeKb / 1024.0:0.#} MB olabilir.");
+        var upload = await ImageUploads.ReadAsync(content, length, limits.MaxImageSizeKb, ct);
+        if (!upload.IsSuccess)
+            return upload.Error!;
 
-        // Read with a hard cap (Content-Length can lie).
-        using var buffer = new MemoryStream((int)Math.Min(length, maxBytes));
-        var chunk = new byte[81920];
-        int read;
-        while ((read = await content.ReadAsync(chunk, ct)) > 0)
-        {
-            if (buffer.Length + read > maxBytes)
-                return ImageError($"Görsel en fazla {limits.MaxImageSizeKb / 1024.0:0.#} MB olabilir.");
-            buffer.Write(chunk, 0, read);
-        }
-
-        var (image, error) = imageProcessor.Process(buffer.ToArray(), limits.MaxImageWidth);
+        var (image, error) = imageProcessor.Process(upload.Value, limits.MaxImageWidth);
         if (image is null)
         {
             logger.LogWarning("Rejected image upload for question {QuestionId}: {Error}", questionId, error);
-            return ImageError(error == ImageProcessError.TooManyPixels
-                ? "Görselin çözünürlüğü çok yüksek."
-                : "Geçersiz görsel. Desteklenen biçimler: JPG, PNG, WEBP, GIF, BMP.");
+            return ImageUploads.ProcessError(error);
         }
 
         var now = clock.Now;
@@ -77,7 +62,7 @@ public sealed class QuestionImageService(
         logger.LogInformation("Admin {AdminId} set image of question {QuestionId}: {Path} ({Width}x{Height}, {Size} KB)",
             currentUser.UserId, questionId, relativePath, image.Width, image.Height, image.Data.Length / 1024);
 
-        return new QuestionImageDto($"/uploads/{relativePath}", image.Width, image.Height, (int)Math.Ceiling(image.Data.Length / 1024.0));
+        return new QuestionImageDto(ImageUploads.Url(relativePath)!, image.Width, image.Height, (int)Math.Ceiling(image.Data.Length / 1024.0));
     }
 
     public async Task<Result> RemoveAsync(int questionId, CancellationToken ct)
@@ -93,7 +78,4 @@ public sealed class QuestionImageService(
         logger.LogInformation("Admin {AdminId} removed image of question {QuestionId}", currentUser.UserId, questionId);
         return Result.Success();
     }
-
-    private static Error ImageError(string message) =>
-        Error.Validation(new Dictionary<string, string[]> { ["File"] = [message] });
 }

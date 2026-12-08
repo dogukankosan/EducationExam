@@ -43,8 +43,9 @@
         const medal = idle ? '–' : e.rank <= 3 ? `<i class="bi bi-award-fill medal-${e.rank}" aria-label="${e.rank}."></i>` : e.rank;
         return `<tr class="${highlight ? 'table-primary' : ''} ${idle ? 'text-body-secondary opacity-75' : ''}">
             <td class="text-center fw-semibold">${medal}</td>
-            <td><a href="/lig/kullanici/${e.userId}" class="link-body-emphasis text-decoration-none fw-semibold">${esc(e.fullName)}</a>
-                ${highlight ? '<span class="badge text-bg-primary ms-1">Sen</span>' : ''}<div class="small text-body-secondary">${esc(e.userName)}</div></td>
+            <td><div class="d-flex align-items-center gap-2">${ui.avatarHtml(e, 'md')}<div>
+                <a href="/lig/kullanici/${e.userId}" class="link-body-emphasis text-decoration-none fw-semibold">${esc(e.fullName)}</a>
+                ${highlight ? '<span class="badge text-bg-primary ms-1">Sen</span>' : ''}<div class="small text-body-secondary">${esc(e.userName)}</div></div></div></td>
             <td class="text-center">${e.examCount}</td>
             <td class="text-center d-none d-md-table-cell small"><span class="text-success">${e.correctCount}</span> / <span class="text-danger">${e.wrongCount}</span> / ${e.blankCount}</td>
             <td class="text-end">${ui.formatNumber(e.net)}</td>

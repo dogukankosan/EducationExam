@@ -15,7 +15,7 @@ public sealed record AuthResult(
     DateTimeOffset RefreshTokenExpiresAt,
     CurrentUserDto User);
 
-public sealed record CurrentUserDto(int Id, string UserName, string FullName, string Role, string Theme, bool MustChangePassword);
+public sealed record CurrentUserDto(int Id, string UserName, string FullName, string Role, string Theme, bool MustChangePassword, string? AvatarUrl);
 
 public sealed class AuthOptions
 {

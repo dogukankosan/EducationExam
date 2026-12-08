@@ -210,5 +210,5 @@ public sealed class AuthService(
     }
 
     private static CurrentUserDto ToDto(User user) =>
-        new(user.Id, user.UserName, user.FullName, user.Role.ToString(), user.Theme.ToString(), user.MustChangePassword);
+        new(user.Id, user.UserName, user.FullName, user.Role.ToString(), user.Theme.ToString(), user.MustChangePassword, ImageUploads.Url(user.AvatarPath));
 }

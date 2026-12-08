@@ -8,6 +8,12 @@
     let readyUser;
     let isReady = false;
 
+    /** Re-renders user info in the navbar/page after a profile change (e.g. new avatar). */
+    App.refreshUser = (user) => {
+        App.auth.saveUser(user);
+        fillUser(user);
+    };
+
     App.onReady = (fn) => {
         if (isReady) fn(readyUser);
         else handlers.push(fn);
@@ -15,6 +21,7 @@
 
     function fillUser(user) {
         document.querySelectorAll('[data-user-name]').forEach((el) => (el.textContent = user.fullName));
+        document.querySelectorAll('[data-user-avatar]').forEach((el) => (el.innerHTML = App.ui.avatarHtml(user, el.dataset.userAvatar || 'sm')));
         document.querySelectorAll('[data-user-username]').forEach((el) => (el.textContent = user.userName));
         document.querySelectorAll('[data-user-role]').forEach((el) => (el.textContent = user.role === 'Admin' ? 'Yönetici' : 'Kullanıcı'));
         document.querySelectorAll('[data-admin-only]').forEach((el) => el.classList.toggle('d-none', user.role !== 'Admin'));

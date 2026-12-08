@@ -34,6 +34,7 @@ public interface IUserRepository
     Task UpdateAsync(int id, string fullName, UserRole role, bool isActive, bool rotateSecurityStamp, DateTime now, CancellationToken ct);
     Task ResetPasswordAsync(int id, string passwordHash, bool mustChangePassword, DateTime now, CancellationToken ct);
     Task UnlockAsync(int id, DateTime now, CancellationToken ct);
+    Task UpdateAvatarPathAsync(int id, string? avatarPath, DateTime now, CancellationToken ct);
     Task UpdateThemeAsync(int id, ThemePreference theme, DateTime now, CancellationToken ct);
     Task<int> CountActiveAdminsAsync(int excludeUserId, CancellationToken ct);
 }

@@ -8,12 +8,12 @@ public sealed record UserListQuery(string? Search, UserRole? Role, bool? IsActiv
 
 public sealed record UserListItemDto(
     int Id, string UserName, string FullName, string Role, bool IsActive, bool IsLockedOut,
-    DateTime? LastLoginAt, DateTime CreatedAt);
+    DateTime? LastLoginAt, DateTime CreatedAt, string? AvatarUrl);
 
 public sealed record UserDetailDto(
     int Id, string UserName, string FullName, string Role, bool IsActive, bool MustChangePassword,
     string Theme, short FailedLoginCount, DateTime? LockoutEnd, bool IsLockedOut,
-    DateTime? LastLoginAt, DateTime CreatedAt, DateTime? UpdatedAt);
+    DateTime? LastLoginAt, DateTime CreatedAt, DateTime? UpdatedAt, string? AvatarUrl);
 
 public sealed record CreateUserRequest(
     string UserName, string FullName, string Password, string ConfirmPassword, UserRole Role, bool MustChangePassword = true);
