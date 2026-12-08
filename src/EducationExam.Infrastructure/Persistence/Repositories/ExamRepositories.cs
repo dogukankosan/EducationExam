@@ -63,7 +63,7 @@ public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository
         await using var c = await db.OpenAsync(ct);
         var ids = await c.QueryAsync<int>(new CommandDefinition(
             """
-            -- Questions the user has already seen are collected once (via IX_Exams_UserId), not probed per candidate.
+            -- Questions the user has already seen are collected once (via IX_Exams_User_StartedAt), not probed per candidate.
             WITH seen AS (
                 SELECT DISTINCT eq.QuestionId
                 FROM dbo.Exams e
