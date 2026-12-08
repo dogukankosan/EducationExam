@@ -1,0 +1,73 @@
+@page "/admin/kategoriler"
+@{
+    ViewData["Title"] = "Kategoriler";
+    ViewData["Auth"] = "admin";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-diagram-3 me-2"></i>Kategoriler</h1>
+    <button type="button" class="btn btn-primary" id="newRootButton"><i class="bi bi-plus-circle me-1"></i>Ana kategori</button>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Kategori ağacı</span>
+                <span class="small text-body-secondary">Sayılar: yayında / toplam soru</span>
+            </div>
+            <ul class="list-group list-group-flush" id="categoryTree">
+                <li class="list-group-item text-center text-body-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor…</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header fw-semibold">Zorluk seviyeleri</div>
+            <div class="card-body">
+                <p class="small text-body-secondary">Puan, o zorluktaki her doğru cevabın değeridir. Değişiklik yalnızca yeni sınavları etkiler.</p>
+                <div id="difficultyList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="categoryForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="categoryModalTitle">Kategori</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert d-none" data-form-alert></div>
+                <div class="mb-3">
+                    <label class="form-label" for="cParent">Üst kategori</label>
+                    <select class="form-select" id="cParent" name="parentId"></select>
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="cName">Ad</label>
+                    <input class="form-control" id="cName" name="name" maxlength="100" autocomplete="off" required />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="cSort">Sıra</label>
+                    <input type="number" class="form-control" id="cSort" name="sortOrder" min="0" max="10000" step="1" value="0" />
+                    <div class="invalid-feedback"></div>
+                    <div class="form-text">Küçük sayı önce gösterilir.</div>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" id="cActive" name="isActive" checked />
+                    <label class="form-check-label" for="cActive">Aktif (pasif kategoriler sınav ekranında görünmez)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/admin-categories.js"></script>
+}

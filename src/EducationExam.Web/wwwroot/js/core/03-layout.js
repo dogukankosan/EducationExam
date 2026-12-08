@@ -28,6 +28,13 @@
             a.classList.toggle('active', active);
             if (active) a.setAttribute('aria-current', 'page');
         });
+        document.querySelectorAll('.navbar .dropdown-item[href]').forEach((a) => {
+            const href = a.getAttribute('href');
+            if (path !== href && !path.startsWith(href + '/')) return;
+            a.classList.add('active');
+            a.setAttribute('aria-current', 'page');
+            a.closest('.dropdown')?.querySelector('[data-admin-menu]')?.classList.add('active');
+        });
     }
 
     function run(user) {

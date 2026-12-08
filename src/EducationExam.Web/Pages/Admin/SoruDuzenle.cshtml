@@ -1,0 +1,92 @@
+@page "/admin/sorular/{id}"
+@{
+    ViewData["Title"] = "Soru";
+    ViewData["Auth"] = "admin";
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small mb-2">
+        <li class="breadcrumb-item"><a href="/admin/sorular">Sorular</a></li>
+        <li class="breadcrumb-item active" aria-current="page" id="crumb">Soru</li>
+    </ol>
+</nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0" id="pageTitle">Soru</h1>
+    <div class="d-flex flex-wrap gap-2 d-none" id="statusActions">
+        <span id="statusBadge" class="align-self-center"></span>
+        <button type="button" class="btn btn-sm btn-success" data-status="Published"><i class="bi bi-check2-circle me-1"></i>Onayla / Yayınla</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-status="Draft"><i class="bi bi-pencil-square me-1"></i>Taslağa al</button>
+        <button type="button" class="btn btn-sm btn-outline-warning" data-status="Archived"><i class="bi bi-archive me-1"></i>Arşivle</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="deleteButton"><i class="bi bi-trash me-1"></i>Sil</button>
+    </div>
+</div>
+
+<div id="editorLoading" class="text-center text-body-secondary py-5"><span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor…</div>
+
+<div class="row g-4 d-none" id="editorView">
+    <div class="col-lg-8">
+        <form class="card" id="questionForm" novalidate>
+            <div class="card-body">
+                <div class="alert d-none" data-form-alert></div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label" for="qCategory">Kategori</label>
+                        <select class="form-select" id="qCategory" name="categoryId" required><option value="">Seçin…</option></select>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="qDifficulty">Zorluk</label>
+                        <select class="form-select" id="qDifficulty" name="difficultyId" required><option value="">Seçin…</option></select>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="qText">Soru metni</label>
+                    <textarea class="form-control" id="qText" name="text" rows="5" maxlength="2000" required></textarea>
+                    <div class="invalid-feedback"></div>
+                </div>
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6 mb-2">Şıklar <span class="small text-body-secondary">(doğru cevabı soldan işaretleyin)</span></legend>
+                    <div id="optionInputs"></div>
+                    <input type="hidden" name="options" />
+                    <div class="invalid-feedback" id="optionsFeedback"></div>
+                </fieldset>
+                <div class="mb-0">
+                    <label class="form-label" for="qExplanation">Çözüm açıklaması</label>
+                    <textarea class="form-control" id="qExplanation" name="explanation" rows="3" maxlength="2000" required></textarea>
+                    <div class="invalid-feedback"></div>
+                    <div class="form-text">Sınav bittikten sonra kullanıcıya gösterilir.</div>
+                </div>
+            </div>
+            <div class="card-footer d-flex flex-wrap justify-content-end gap-2">
+                <a href="/admin/sorular" class="btn btn-secondary me-auto">Listeye dön</a>
+                <button type="submit" class="btn btn-outline-primary d-none" data-publish="false" id="saveDraftButton">Taslak olarak kaydet</button>
+                <button type="submit" class="btn btn-primary" data-publish="true" id="saveButton">Kaydet</button>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header fw-semibold">Görsel</div>
+            <div class="card-body">
+                <p class="small text-body-secondary mb-0" id="imageHint">Görsel eklemek için önce soruyu kaydedin.</p>
+                <div id="imageArea" class="d-none">
+                    <img id="imagePreview" class="img-fluid rounded border mb-2 d-none" alt="Soru görseli" />
+                    <p class="small text-body-secondary" id="imageEmpty">Görsel yok.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <label class="btn btn-sm btn-outline-primary mb-0" for="imageFile" id="imagePick"><i class="bi bi-upload me-1"></i>Görsel yükle</label>
+                        <input type="file" class="d-none" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif" />
+                        <button type="button" class="btn btn-sm btn-outline-danger d-none" id="imageRemove"><i class="bi bi-trash me-1"></i>Kaldır</button>
+                    </div>
+                    <div class="form-text">PNG, JPEG, WebP veya GIF. WebP’ye dönüştürülür ve gerekirse küçültülür.</div>
+                </div>
+            </div>
+        </div>
+        <div class="card d-none" id="metaCard">
+            <div class="card-header fw-semibold">Bilgi</div>
+            <div class="card-body"><dl class="row small mb-0" id="metaList"></dl></div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/admin-question-edit.js"></script>
+}

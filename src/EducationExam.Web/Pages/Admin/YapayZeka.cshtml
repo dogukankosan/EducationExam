@@ -1,0 +1,131 @@
+@page "/admin/yapay-zeka"
+@{
+    ViewData["Title"] = "Yapay Zeka";
+    ViewData["Auth"] = "admin";
+}
+<h1 class="h3 mb-3"><i class="bi bi-robot me-2"></i>Yapay Zeka</h1>
+
+<div class="card mb-4" id="uret">
+    <div class="card-header fw-semibold"><i class="bi bi-magic me-1"></i>Soru üret</div>
+    <form class="card-body" id="generateForm" novalidate>
+        <div class="alert d-none" data-form-alert></div>
+        <p class="small text-body-secondary">Üretilen sorular <strong>taslak</strong> olarak eklenir; listeden kontrol edip onaylayın. Sağlayıcılar öncelik sırasıyla denenir, biri başarısız olursa sıradakine geçilir.</p>
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label" for="gCategory">Kategori</label>
+                <select class="form-select" id="gCategory" name="categoryId" required><option value="">Seçin…</option></select>
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="gDifficulty">Zorluk</label>
+                <select class="form-select" id="gDifficulty" name="difficultyId" required><option value="">Seçin…</option></select>
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="gCount">Adet</label>
+                <input type="number" class="form-control" id="gCount" name="count" min="1" max="10" step="1" value="5" />
+                <div class="invalid-feedback"></div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="gTopic">Konu <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+                <input class="form-control" id="gTopic" name="topic" maxlength="200" placeholder="Örn: Kurtuluş Savaşı cepheleri" />
+                <div class="invalid-feedback"></div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-3 mt-3">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-stars me-1"></i>Üret</button>
+            <span class="small text-body-secondary">Bu işlem 1-2 dakika sürebilir.</span>
+        </div>
+        <div id="generateResult" class="mt-3"></div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-plug me-1"></i>Sağlayıcılar</span>
+        <button type="button" class="btn btn-sm btn-primary" id="newProviderButton"><i class="bi bi-plus-circle me-1"></i>Sağlayıcı ekle</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-center">Öncelik</th>
+                    <th scope="col">Ad / Model</th>
+                    <th scope="col" class="d-none d-md-table-cell">Anahtar</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col" class="d-none d-lg-table-cell">Son kullanım</th>
+                    <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                </tr>
+            </thead>
+            <tbody id="providerRows">
+                <tr><td colspan="6" class="text-center text-body-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor…</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer small text-body-secondary">API anahtarları veritabanında şifreli saklanır ve bir daha gösterilmez; yalnızca son 4 karakteri görünür.</div>
+</div>
+
+<div class="modal fade" id="providerModal" tabindex="-1" aria-labelledby="providerModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="providerForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="providerModalTitle">Sağlayıcı</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert d-none" data-form-alert></div>
+                <div class="mb-3">
+                    <label class="form-label" for="pType">Tür</label>
+                    <select class="form-select" id="pType" name="providerType"></select>
+                    <div class="invalid-feedback"></div>
+                    <div class="form-text" id="pKeyLink"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="pName">Ad</label>
+                    <input class="form-control" id="pName" name="name" maxlength="100" autocomplete="off" />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="pModel">Model</label>
+                    <input class="form-control font-monospace" id="pModel" name="model" maxlength="100" autocomplete="off" spellcheck="false" />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="pKey">API anahtarı</label>
+                    <div class="input-group has-validation">
+                        <input type="password" class="form-control font-monospace" id="pKey" name="apiKey" maxlength="500" autocomplete="off" spellcheck="false" />
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="pKey" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    <div class="form-text" id="pKeyHint"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="pBaseUrl">Adres <span class="text-body-secondary small">(boş = varsayılan)</span></label>
+                    <input class="form-control font-monospace small" id="pBaseUrl" name="baseUrl" maxlength="300" autocomplete="off" spellcheck="false" />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="row g-3 align-items-end">
+                    <div class="col-6">
+                        <label class="form-label" for="pPriority">Öncelik</label>
+                        <input type="number" class="form-control" id="pPriority" name="priority" min="0" max="1000" step="1" />
+                        <div class="invalid-feedback"></div>
+                        <div class="form-text">Küçük sayı önce denenir.</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-check form-switch mb-4">
+                            <input class="form-check-input" type="checkbox" role="switch" id="pActive" name="isActive" checked />
+                            <label class="form-check-label" for="pActive">Aktif</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/admin-ai.js"></script>
+}

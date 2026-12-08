@@ -183,8 +183,56 @@
         return `<div class="text-center text-body-secondary py-4"><i class="bi bi-${icon} fs-2 d-block mb-2"></i>${escapeHtml(text)}</div>`;
     }
 
+    /** Pagination markup for a <ul class="pagination">; links carry data-page. */
+    function pagerHtml(page, totalPages) {
+        if (totalPages <= 1) return '';
+        const item = (p, label, disabled, active) =>
+            `<li class="page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}">
+                <a class="page-link" href="#" data-page="${p}" ${active ? 'aria-current="page"' : ''}>${label}</a></li>`;
+        const from = Math.max(1, page - 2);
+        const to = Math.min(totalPages, page + 2);
+        let html = item(page - 1, '‹', page === 1, false);
+        for (let p = from; p <= to; p++) html += item(p, p, false, p === page);
+        html += item(page + 1, '›', page === totalPages, false);
+        return html;
+    }
+
+    /** Calls onPage(n) when an enabled pager link inside container is clicked. */
+    function bindPager(container, onPage) {
+        container.addEventListener('click', (e) => {
+            const link = e.target.closest('[data-page]');
+            if (!link) return;
+            e.preventDefault();
+            if (link.closest('.disabled, .active')) return;
+            onPage(Number(link.dataset.page));
+        });
+    }
+
+    /** Bootstrap confirm dialog. Resolves true when confirmed. */
+    function confirmDialog(message, options = {}) {
+        const { title = 'Onay', okText = 'Evet', okClass = 'btn-danger' } = options;
+        return new Promise((resolve) => {
+            const el = document.createElement('div');
+            el.className = 'modal fade';
+            el.tabIndex = -1;
+            el.innerHTML = `<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+                <div class="modal-header"><h2 class="modal-title fs-5">${escapeHtml(title)}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+                <div class="modal-body">${escapeHtml(message)}</div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="button" class="btn ${okClass}" data-ok>${escapeHtml(okText)}</button></div>
+            </div></div>`;
+            document.body.appendChild(el);
+            let result = false;
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+            el.querySelector('[data-ok]').addEventListener('click', () => { result = true; modal.hide(); });
+            el.addEventListener('hidden.bs.modal', () => { el.remove(); resolve(result); });
+            modal.show();
+        });
+    }
+
     App.ui = {
         escapeHtml, formatDateTime, formatDate, formatNumber, formatDuration, formatClock, examStatusBadge, applyWidths, emptyState,
-        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme
+        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme, pagerHtml, bindPager, confirmDialog
     };
 })();

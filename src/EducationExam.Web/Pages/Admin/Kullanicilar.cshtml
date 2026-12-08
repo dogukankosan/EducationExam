@@ -1,0 +1,163 @@
+@page "/admin/kullanicilar"
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    ViewData["Auth"] = "admin";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-people me-2"></i>Kullanıcılar</h1>
+    <button type="button" class="btn btn-primary" id="newUserButton"><i class="bi bi-person-plus me-1"></i>Yeni kullanıcı</button>
+</div>
+
+<form class="card card-body mb-3" id="filterForm" role="search">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small" for="fSearch">Ara</label>
+            <input class="form-control" id="fSearch" name="search" placeholder="Kullanıcı adı veya ad soyad" maxlength="100" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small" for="fRole">Rol</label>
+            <select class="form-select" id="fRole" name="role">
+                <option value="">Tümü</option>
+                <option value="User">Kullanıcı</option>
+                <option value="Admin">Yönetici</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="fActive">Durum</label>
+            <select class="form-select" id="fActive" name="isActive">
+                <option value="">Tümü</option>
+                <option value="true">Aktif</option>
+                <option value="false">Pasif</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>Filtrele</button>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Kullanıcı</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">Durum</th>
+                    <th scope="col" class="d-none d-md-table-cell">Son giriş</th>
+                    <th scope="col" class="d-none d-lg-table-cell">Oluşturma</th>
+                    <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                </tr>
+            </thead>
+            <tbody id="userRows">
+                <tr><td colspan="6" class="text-center text-body-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor…</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-body-secondary" id="pageInfo"></span>
+        <nav aria-label="Sayfalar"><ul class="pagination pagination-sm mb-0" id="pager"></ul></nav>
+    </div>
+</div>
+
+<div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="userForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="userModalTitle">Kullanıcı</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert d-none" data-form-alert></div>
+                <div class="mb-3">
+                    <label class="form-label" for="uUserName">Kullanıcı adı</label>
+                    <input class="form-control" id="uUserName" name="userName" maxlength="50" autocomplete="off" required />
+                    <div class="invalid-feedback"></div>
+                    <div class="form-text" data-create-only>İngilizce harf, rakam, nokta ve alt çizgi. Sonradan değiştirilemez.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="uFullName">Ad soyad</label>
+                    <input class="form-control" id="uFullName" name="fullName" maxlength="100" autocomplete="off" required />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="uRole">Rol</label>
+                    <select class="form-select" id="uRole" name="role">
+                        <option value="User">Kullanıcı</option>
+                        <option value="Admin">Yönetici</option>
+                    </select>
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div data-create-only>
+                    <div class="mb-3">
+                        <label class="form-label" for="uPassword">Şifre</label>
+                        <div class="input-group has-validation">
+                            <input type="password" class="form-control" id="uPassword" name="password" autocomplete="new-password" />
+                            <button type="button" class="btn btn-outline-secondary" data-toggle-password="uPassword" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+                            <div class="invalid-feedback"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="uConfirm">Şifre tekrarı</label>
+                        <input type="password" class="form-control" id="uConfirm" name="confirmPassword" autocomplete="new-password" />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="uMustChange" name="mustChangePassword" checked />
+                        <label class="form-check-label" for="uMustChange">İlk girişte şifresini değiştirsin</label>
+                    </div>
+                </div>
+                <div data-edit-only>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" id="uActive" name="isActive" />
+                        <label class="form-check-label" for="uActive">Aktif</label>
+                    </div>
+                    <dl class="row small text-body-secondary mt-3 mb-0" id="userInfo"></dl>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="resetModal" tabindex="-1" aria-labelledby="resetModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" id="resetForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="resetModalTitle">Şifre sıfırla</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert d-none" data-form-alert></div>
+                <p class="small text-body-secondary"><strong id="resetUser"></strong> için yeni şifre belirleyin. Kullanıcının açık oturumları kapanır.</p>
+                <div class="mb-3">
+                    <label class="form-label" for="rPassword">Yeni şifre</label>
+                    <div class="input-group has-validation">
+                        <input type="password" class="form-control" id="rPassword" name="newPassword" autocomplete="new-password" />
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="rPassword" aria-label="Şifreyi göster"><i class="bi bi-eye"></i></button>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="rConfirm">Yeni şifre tekrarı</label>
+                    <input type="password" class="form-control" id="rConfirm" name="confirmNewPassword" autocomplete="new-password" />
+                    <div class="invalid-feedback"></div>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="rMustChange" name="mustChangePassword" checked />
+                    <label class="form-check-label" for="rMustChange">Sonraki girişte şifresini değiştirsin</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-warning">Şifreyi sıfırla</button>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/admin-users.js"></script>
+}

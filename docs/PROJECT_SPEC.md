@@ -93,7 +93,15 @@ tests/EducationExam.Tests         Unit + integration tests
 ## Web UI
 - Browser talks only to the Web site; Web proxies `/api/*` and `/uploads/*` to the API (YARP) and adds `X-Api-Key` server-side (key never reaches the browser)
   - Web sets `X-Forwarded-For`; API honours it only for clients with `ApiClients.IsTrustedProxy = 1` (Web), so per-IP rate limits, lockouts and logs see the real IP
-- Razor Pages provide the layout only; all data via JS → API. Pages: `/giris`, `/sifre-degistir`, `/profil`, `/hata/{code}`, `/` (start exam), `/sinav/{id}`, `/sinav/{id}/sonuc`, `/sinavlarim`, `/lig`, `/lig/kullanici/{id}` (admin pages in a later phase)
+- Razor Pages provide the layout only; all data via JS → API. Pages: `/giris`, `/sifre-degistir`, `/profil`, `/hata/{code}`, `/` (start exam), `/sinav/{id}`, `/sinav/{id}/sonuc`, `/sinavlarim`, `/lig`, `/lig/kullanici/{id}`
+- Admin pages (`data-auth="admin"`, "Yönetim" navbar menu shown only to admins):
+  - `/admin/sorular`: status tabs (default Draft = awaiting approval), filters kept in the URL, bulk publish/draft/archive, delete, JSON import (template download, file or paste; imported as Draft, result with skipped items)
+  - `/admin/sorular/yeni`, `/admin/sorular/{id}`: editor (save as draft or save & publish), status actions, image upload/replace/remove (only after the question is saved)
+  - `/admin/kategoriler`: tree CRUD (parent picker excludes the node and its descendants), difficulty name/points
+  - `/admin/yapay-zeka`: question generation form (results incl. provider attempts), provider CRUD with connection test; stored key shown only as hint, empty key on edit keeps it
+  - `/admin/kullanicilar`: list/filter, create, edit (role, active), reset password, unlock
+  - `/admin/ayarlar`: dynamic settings grouped, only changed values are sent
+  - Destructive actions use `App.ui.confirmDialog`
 - Exam screen: remaining time from the API (monotonic local countdown, re-synced every 60 s and on tab focus); each answer saved immediately, saves serialized; clicking the chosen option again clears it; keys A–E / ← →
   - When time runs out the client waits for the server to close the exam (status TimedOut) instead of finishing it itself
 - CSP also forbids `style="..."` in markup: dynamic widths use `data-width` + `App.ui.applyWidths`
