@@ -29,6 +29,7 @@ try
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddApiSecurity(builder.Configuration);
     builder.Services.AddHostedService<EducationExam.Api.Background.ExamExpirationService>();
+    builder.Services.AddHealthChecks().AddCheck<EducationExam.Api.Health.DatabaseHealthCheck>("database");
 
     builder.Services.AddControllers()
         .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
@@ -70,6 +71,8 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
+    // Public liveness for the host's monitor: no API key (outside /api), plain Healthy/Unhealthy, 503 when the DB is down.
+    app.MapHealthChecks("/health").AllowAnonymous();
 
     await app.RunAsync();
 }

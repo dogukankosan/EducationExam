@@ -147,6 +147,10 @@ tests/EducationExam.Tests         Unit + integration tests
   - `Encryption:Key` must never change after AI keys are saved; back the file up
 - Database schema is created/migrated automatically at startup (DbUp); first admin seeded from `Seed:*` if none exists
   - On shared hosting the DB is usually created from the panel: choose collation `Turkish_100_CI_AS` (Turkish name comparisons rely on it)
+- Health checks for host monitoring (no API key, plain-text `Healthy` 200 / `Unhealthy` 503, no details exposed):
+  - Api `GET /health`: database answers `SELECT 1` (5 s timeout, result cached 10 s)
+  - Web `GET /health`: calls the Api's `/health` (5 s timeout); excluded from the HTML status pages
+  - Point the hosting monitor at the Web's `https://<site>/health`
 
 ## Dynamic settings
 - Values in `dbo.Settings`; definitions (type, min/max, default, label, unit) in code (`SettingDefinitions`) — only defined keys are editable
