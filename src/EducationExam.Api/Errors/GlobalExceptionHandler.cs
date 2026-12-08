@@ -16,6 +16,23 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             return true;
         }
 
+        // Malformed/oversized requests (e.g. body over the Kestrel limit) are client errors, not server faults.
+        if (exception is BadHttpRequestException badRequest)
+        {
+            logger.LogWarning("Bad request: {Method} {Path} {StatusCode} {Message}",
+                context.Request.Method, context.Request.Path, badRequest.StatusCode, badRequest.Message);
+            context.Response.StatusCode = badRequest.StatusCode;
+            return await problemDetails.TryWriteAsync(new ProblemDetailsContext
+            {
+                HttpContext = context,
+                ProblemDetails = new ProblemDetails
+                {
+                    Status = badRequest.StatusCode,
+                    Title = badRequest.StatusCode == StatusCodes.Status413PayloadTooLarge ? "İstek boyutu çok büyük." : "Geçersiz istek."
+                }
+            });
+        }
+
         logger.LogError(exception, "Unhandled exception: {Method} {Path}", context.Request.Method, context.Request.Path);
 
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;

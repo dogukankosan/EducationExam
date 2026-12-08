@@ -19,7 +19,14 @@ public interface IUserRepository
     /// <summary>Returns IsActive and SecurityStamp only (used on every authenticated request, cached).</summary>
     Task<(bool IsActive, Guid SecurityStamp)?> GetSessionInfoAsync(int id, CancellationToken ct);
 
-    Task RecordFailedLoginAsync(int id, short failedCount, DateTime? lockoutEnd, DateTime now, CancellationToken ct);
+    /// <summary>
+    /// Atomically counts a login attempt before the password is checked. Returns the new attempt count,
+    /// or null when the account is currently locked out.
+    /// </summary>
+    Task<short?> RegisterLoginAttemptAsync(int id, DateTime now, CancellationToken ct);
+
+    /// <summary>Locks the account until <paramref name="lockoutEnd"/> and resets the attempt counter.</summary>
+    Task LockOutAsync(int id, DateTime lockoutEnd, CancellationToken ct);
     Task RecordSuccessfulLoginAsync(int id, DateTime now, CancellationToken ct);
 
     /// <summary>Updates password and rotates the security stamp (invalidates existing access tokens).</summary>

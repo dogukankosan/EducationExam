@@ -39,6 +39,13 @@ public sealed class AuthService(
 
     private readonly AuthOptions _options = options.Value;
 
+    private Error LockedOut(int userId, DateTime lockoutEnd, DateTime now)
+    {
+        var minutes = Math.Max(1, (int)Math.Ceiling((lockoutEnd - now).TotalMinutes));
+        logger.LogWarning("Login blocked: user {UserId} is locked out until {LockoutEnd}", userId, lockoutEnd);
+        return Error.Locked($"Çok fazla hatalı deneme yapıldı. {minutes} dakika sonra tekrar deneyin.");
+    }
+
     public async Task<Result<AuthResult>> LoginAsync(LoginRequest request, CancellationToken ct)
     {
         if (await loginValidator.ValidateToErrorAsync(request, ct) is { } validationError)
@@ -57,28 +64,31 @@ public sealed class AuthService(
         }
 
         if (user.LockoutEnd is { } lockoutEnd && lockoutEnd > now)
+            return LockedOut(user.Id, lockoutEnd, now);
+
+        // Reserve the attempt before the (slow) password check, so parallel guesses cannot exceed the limit.
+        var attempt = await users.RegisterLoginAttemptAsync(user.Id, now, ct);
+        if (attempt is null)
+            return LockedOut(user.Id, now.AddMinutes(_options.LockoutMinutes), now);
+
+        var newLockout = now.AddMinutes(_options.LockoutMinutes);
+        if (attempt > _options.MaxFailedLogins)
         {
-            var minutes = (int)Math.Ceiling((lockoutEnd - now).TotalMinutes);
-            logger.LogWarning("Login blocked: user {UserId} is locked out until {LockoutEnd}", user.Id, lockoutEnd);
-            return Error.Locked($"Çok fazla hatalı deneme yapıldı. {minutes} dakika sonra tekrar deneyin.");
+            // Over the limit while earlier attempts are still being checked: lock without checking the password.
+            await users.LockOutAsync(user.Id, newLockout, ct);
+            return LockedOut(user.Id, newLockout, now);
         }
 
         if (!passwordHasher.Verify(request.Password, user.PasswordHash))
         {
-            var failed = (short)(user.FailedLoginCount + 1);
-            DateTime? newLockout = null;
-            if (failed >= _options.MaxFailedLogins)
+            if (attempt < _options.MaxFailedLogins)
             {
-                newLockout = now.AddMinutes(_options.LockoutMinutes);
-                failed = 0;
+                logger.LogWarning("Login failed: wrong password for user {UserId} (attempt {Attempt})", user.Id, attempt);
+                return Error.Unauthorized(InvalidCredentials);
             }
 
-            await users.RecordFailedLoginAsync(user.Id, failed, newLockout, now, ct);
-            logger.LogWarning("Login failed: wrong password for user {UserId}, lockout {LockoutEnd}", user.Id, newLockout);
-
-            return newLockout is null
-                ? Error.Unauthorized(InvalidCredentials)
-                : Error.Locked($"Çok fazla hatalı deneme yapıldı. {_options.LockoutMinutes} dakika sonra tekrar deneyin.");
+            await users.LockOutAsync(user.Id, newLockout, ct);
+            return LockedOut(user.Id, newLockout, now);
         }
 
         // Checked only after a correct password so account state is not revealed to guessers.

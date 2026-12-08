@@ -63,15 +63,18 @@ public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository
         await using var c = await db.OpenAsync(ct);
         var ids = await c.QueryAsync<int>(new CommandDefinition(
             """
+            -- Questions the user has already seen are collected once (via IX_Exams_UserId), not probed per candidate.
+            WITH seen AS (
+                SELECT DISTINCT eq.QuestionId
+                FROM dbo.Exams e
+                JOIN dbo.ExamQuestions eq ON eq.ExamId = e.Id
+                WHERE e.UserId = @userId
+            )
             SELECT TOP (@count) q.Id
             FROM dbo.Questions q
+            LEFT JOIN seen s ON s.QuestionId = q.Id
             WHERE q.Status = 2 AND q.CategoryId IN @categoryIds AND q.DifficultyId IN @difficultyIds
-            ORDER BY
-                CASE WHEN EXISTS (
-                    SELECT 1 FROM dbo.ExamQuestions eq
-                    JOIN dbo.Exams e ON e.Id = eq.ExamId
-                    WHERE eq.QuestionId = q.Id AND e.UserId = @userId) THEN 1 ELSE 0 END,
-                NEWID()
+            ORDER BY CASE WHEN s.QuestionId IS NULL THEN 0 ELSE 1 END, NEWID()
             """,
             new { count, criteria.UserId, categoryIds = criteria.CategoryIds, difficultyIds = criteria.DifficultyIds },
             cancellationToken: ct));

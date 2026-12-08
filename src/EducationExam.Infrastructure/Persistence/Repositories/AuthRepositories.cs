@@ -165,17 +165,26 @@ public sealed class UserRepository(ISqlConnectionFactory db) : IUserRepository
         public Guid SecurityStamp { get; set; }
     }
 
-    public async Task RecordFailedLoginAsync(int id, short failedCount, DateTime? lockoutEnd, DateTime now, CancellationToken ct)
+    public async Task<short?> RegisterLoginAttemptAsync(int id, DateTime now, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        // Atomic increment: parallel guesses each get a distinct attempt number (no lost updates).
+        return await c.ExecuteScalarAsync<short?>(new CommandDefinition(
+            """
+            UPDATE dbo.Users
+            SET FailedLoginCount = FailedLoginCount + 1
+            OUTPUT INSERTED.FailedLoginCount
+            WHERE Id = @id AND (LockoutEnd IS NULL OR LockoutEnd <= @now)
+            """,
+            new { id, now }, cancellationToken: ct));
+    }
+
+    public async Task LockOutAsync(int id, DateTime lockoutEnd, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         await c.ExecuteAsync(new CommandDefinition(
-            """
-            UPDATE dbo.Users
-            SET FailedLoginCount = @failedCount,
-                LockoutEnd = COALESCE(@lockoutEnd, LockoutEnd)
-            WHERE Id = @id
-            """,
-            new { id, failedCount, lockoutEnd }, cancellationToken: ct));
+            "UPDATE dbo.Users SET FailedLoginCount = 0, LockoutEnd = @lockoutEnd WHERE Id = @id",
+            new { id, lockoutEnd }, cancellationToken: ct));
     }
 
     public async Task RecordSuccessfulLoginAsync(int id, DateTime now, CancellationToken ct)

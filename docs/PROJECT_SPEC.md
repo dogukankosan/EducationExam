@@ -24,7 +24,9 @@ tests/EducationExam.Tests         Unit + integration tests
 - Deactivating a user revokes their tokens immediately
 - `X-Api-Key` per client (web, mobile later)
 - Rate limiting: 120 req/min per user (or IP when anonymous); login/refresh 10 req/min per IP
-- Lockout: 5 wrong passwords → 15 min
+- Lockout: 5 wrong passwords → 15 min. The attempt is counted atomically in SQL *before* the password check, so parallel guesses cannot exceed the limit
+- Requests over the 10 MB body limit return 413 (not 500)
+- Test report: `docs/TEST_REPORT.md`
 - Web: refresh token in HttpOnly + Secure + SameSite=Strict cookie (`/api/auth`), never readable by JS. Same-origin through the Web proxy, so API and UI may live on any domains
 - Mobile: header `X-Client: mobile` → refresh token in body
 - Refresh token rotation; reuse of a revoked token revokes all sessions of that user
