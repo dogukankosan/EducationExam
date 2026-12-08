@@ -146,6 +146,8 @@ tests/EducationExam.Tests         Unit + integration tests
   - Development keeps using user-secrets
   - `Encryption:Key` must never change after AI keys are saved; back the file up
 - Database schema is created/migrated automatically at startup (DbUp); first admin seeded from `Seed:*` if none exists
+  - `Database:AutoInitialize=false` (set in production): startup touches nothing — DB is restored from a `.bak` and later migrations are run by hand
+- Publish output is trimmed by `src/Directory.Build.targets`: no satellite language folders, no `.pdb`, no `appsettings.Development.json` / `*.example.json`, native runtimes only for `win-x64` / `win-x86`
   - On shared hosting the DB is usually created from the panel: choose collation `Turkish_100_CI_AS` (Turkish name comparisons rely on it)
 - Health checks for host monitoring (no API key, plain-text `Healthy` 200 / `Unhealthy` 503, no details exposed):
   - Api `GET /health`: database answers `SELECT 1` (5 s timeout, result cached 10 s)

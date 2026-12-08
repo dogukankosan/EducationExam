@@ -37,7 +37,9 @@ try
 
     var app = builder.Build();
 
-    await app.Services.GetRequiredService<DatabaseInitializer>().InitializeAsync();
+    // Database:AutoInitialize=false (production): never create the DB, run migrations or seed; the DB is restored/migrated by hand.
+    if (app.Configuration.GetValue("Database:AutoInitialize", true))
+        await app.Services.GetRequiredService<DatabaseInitializer>().InitializeAsync();
 
     app.UseMiddleware<RequestLogContextMiddleware>();
     app.UseExceptionHandler();

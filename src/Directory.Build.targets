@@ -1,0 +1,20 @@
+<Project>
+  <!-- Publish output for the web hosts (Api, Web): only what IIS on Windows needs. -->
+  <PropertyGroup Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true'">
+    <!-- No satellite language folders (cs, de, tr, ...) from packages. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true'">
+    <Content Update="appsettings.Development.json;appsettings.*.example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <!-- Drop symbols and native assets for non-Windows platforms (SkiaSharp ships ~470 MB of them).
+       Kept: runtimes\win (managed), win-x64 and win-x86 (32-bit app pools). -->
+  <Target Name="TrimPublishOutput" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(UsingMicrosoftNETSdkWeb)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="'%(Extension)' == '.pdb' Or ($([System.String]::Copy('%(RelativePath)').StartsWith('runtimes\')) And !$([System.String]::Copy('%(RelativePath)').StartsWith('runtimes\win\')) And !$([System.String]::Copy('%(RelativePath)').StartsWith('runtimes\win-x64\')) And !$([System.String]::Copy('%(RelativePath)').StartsWith('runtimes\win-x86\')))" />
+    </ItemGroup>
+  </Target>
+</Project>
