@@ -28,6 +28,7 @@ public static class AppClaims
     public const string UserName = JwtRegisteredClaimNames.UniqueName;
     public const string Role = "role";
     public const string SecurityStamp = "sst";
+    public const string MustChangePassword = "pwc";
 }
 
 public sealed class JwtTokenService(IOptions<JwtOptions> options, IClock clock) : ITokenService
@@ -40,6 +41,17 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options, IClock clock) 
         var nowUtc = clock.UtcNow;
         var expiresUtc = nowUtc.AddMinutes(_options.AccessTokenMinutes);
 
+        var claims = new List<Claim>
+        {
+            new(AppClaims.UserId, user.Id.ToString()),
+            new(AppClaims.UserName, user.UserName),
+            new(AppClaims.Role, user.Role.ToString()),
+            new(AppClaims.SecurityStamp, user.SecurityStamp.ToString("N")),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
+        };
+        if (user.MustChangePassword)
+            claims.Add(new Claim(AppClaims.MustChangePassword, "1"));
+
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = _options.Issuer,
@@ -48,14 +60,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options, IClock clock) 
             NotBefore = nowUtc.UtcDateTime,
             Expires = expiresUtc.UtcDateTime,
             SigningCredentials = new SigningCredentials(_options.GetSecurityKey(), SecurityAlgorithms.HmacSha256),
-            Subject = new ClaimsIdentity(
-            [
-                new Claim(AppClaims.UserId, user.Id.ToString()),
-                new Claim(AppClaims.UserName, user.UserName),
-                new Claim(AppClaims.Role, user.Role.ToString()),
-                new Claim(AppClaims.SecurityStamp, user.SecurityStamp.ToString("N")),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
-            ])
+            Subject = new ClaimsIdentity(claims)
         };
 
         var token = _handler.CreateToken(descriptor);

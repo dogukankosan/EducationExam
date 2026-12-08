@@ -1,4 +1,4 @@
-﻿using EducationExam.Api.Errors;
+using EducationExam.Api.Errors;
 using EducationExam.Api.Logging;
 using EducationExam.Api.Middleware;
 using EducationExam.Api.Security;
@@ -29,7 +29,8 @@ try
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddApiSecurity(builder.Configuration);
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers()
+        .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
     builder.Services.AddOpenApi();
 
     var app = builder.Build();
@@ -62,6 +63,7 @@ try
     app.UseMiddleware<ApiKeyMiddleware>();
     app.UseAuthentication();
     app.UseMiddleware<UserLogContextMiddleware>();
+    app.UseMiddleware<PasswordChangeRequiredMiddleware>();
     app.UseRateLimiter();
     app.UseAuthorization();
 

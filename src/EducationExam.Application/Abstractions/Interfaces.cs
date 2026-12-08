@@ -1,4 +1,5 @@
 using EducationExam.Domain.Entities;
+using EducationExam.Domain.Enums;
 
 namespace EducationExam.Application.Abstractions;
 
@@ -23,6 +24,18 @@ public interface IUserRepository
 
     /// <summary>Updates password and rotates the security stamp (invalidates existing access tokens).</summary>
     Task UpdatePasswordAsync(int id, string passwordHash, DateTime now, CancellationToken ct);
+
+    Task<(IReadOnlyList<User> Items, int Total)> SearchAsync(
+        string? search, UserRole? role, bool? isActive, int page, int pageSize, CancellationToken ct);
+
+    /// <summary>Returns the new id, or null when the user name already exists.</summary>
+    Task<int?> CreateAsync(User user, CancellationToken ct);
+
+    Task UpdateAsync(int id, string fullName, UserRole role, bool isActive, bool rotateSecurityStamp, DateTime now, CancellationToken ct);
+    Task ResetPasswordAsync(int id, string passwordHash, bool mustChangePassword, DateTime now, CancellationToken ct);
+    Task UnlockAsync(int id, DateTime now, CancellationToken ct);
+    Task UpdateThemeAsync(int id, ThemePreference theme, DateTime now, CancellationToken ct);
+    Task<int> CountActiveAdminsAsync(int excludeUserId, CancellationToken ct);
 }
 
 public interface IRefreshTokenRepository

@@ -10,6 +10,7 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, ServiceLifetime.Singleton);
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<Features.Users.IUserService, Features.Users.UserService>();
         return services;
     }
 }
