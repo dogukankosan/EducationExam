@@ -28,6 +28,7 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddApiSecurity(builder.Configuration);
+    builder.Services.AddHostedService<EducationExam.Api.Background.ExamExpirationService>();
 
     builder.Services.AddControllers()
         .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));

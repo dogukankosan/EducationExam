@@ -68,6 +68,11 @@ tests/EducationExam.Tests         Unit + integration tests
 - Timer is server-side; page refresh resumes where the user left; auto-finish on timeout
 - Server validates: single answer per question, answers only within active exam and time window, exam ownership
 - Result page: score, net (correct − wrong/4), per-question correct answer and explanation of the mistake
+- Not enough published questions for the chosen filter → exam is not started (message shows available/required)
+- Draw prefers questions the user has never seen, then random
+- Points, correct option and penalty ratio are snapshotted at exam start
+- Timed-out exams are closed lazily on next access and by a background job every minute (finish time = expiry time)
+- Running exams are visible only to their owner; admins can view finished exams of everyone
 
 ## League
 - Weekly league resets Monday 00:00; monthly and all-time rankings too
