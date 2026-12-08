@@ -15,6 +15,29 @@ public sealed class SettingsRepository(ISqlConnectionFactory db) : ISettingsRepo
             "SELECT [Key], Value FROM dbo.Settings", cancellationToken: ct));
         return rows.ToDictionary(r => r.Key, r => r.Value, StringComparer.OrdinalIgnoreCase);
     }
+
+    public async Task<IReadOnlyList<SettingRow>> GetDetailsAsync(CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<SettingRow>(new CommandDefinition(
+            "SELECT [Key], Value, Description, UpdatedAt FROM dbo.Settings WHERE IsEncrypted = 0", cancellationToken: ct))).AsList();
+    }
+
+    public async Task UpsertAsync(IReadOnlyDictionary<string, string> values, DateTime now, CancellationToken ct)
+    {
+        const string sql =
+            """
+            UPDATE dbo.Settings SET Value = @Value, UpdatedAt = @Now WHERE [Key] = @Key;
+            IF @@ROWCOUNT = 0
+                INSERT INTO dbo.Settings ([Key], Value, UpdatedAt) VALUES (@Key, @Value, @Now);
+            """;
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        foreach (var (key, value) in values)
+            await c.ExecuteAsync(new CommandDefinition(sql,
+                new { Key = SqlParams.Varchar(key, 100), Value = value, Now = now }, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+    }
 }
 
 public sealed class ExamRepository(ISqlConnectionFactory db) : IExamRepository

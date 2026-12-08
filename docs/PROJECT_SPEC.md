@@ -81,6 +81,13 @@ tests/EducationExam.Tests         Unit + integration tests
 - `GET /api/league?period=Weekly|Monthly|AllTime&offset=N` (offset = previous periods)
 - `GET /api/league/users/{id}`: user stats (period totals/ranks, per-category success, last 10 exams) visible to all users, read-only, no answers
 
+## Dynamic settings
+- Values in `dbo.Settings`; definitions (type, min/max, default, label, unit) in code (`SettingDefinitions`) — only defined keys are editable
+- `GET/PUT /api/admin/settings` (Admin); PUT takes `{"values":{"Key":"value"}}`, invariant numbers ("0.25"), whole batch validated before saving, one transaction, cache invalidated
+- `GET /api/settings/exam` for every user (question count, duration, penalty)
+- Changes apply only to exams started afterwards (running exams keep their snapshot)
+- Current keys: Exam.QuestionCount (1–100), Exam.DurationMinutes (1–600), Scoring.WrongPenaltyRatio (0–1, 3 decimals), Upload.MaxImageSizeKb (100–9216), Upload.MaxImageWidth (200–4000)
+
 ## Date & time
 - All timestamps are Turkey local time (Europe/Istanbul, UTC+3), generated in code via `IClock`; the database never generates timestamps
 - Hosting server time zone is irrelevant (foreign hosting)

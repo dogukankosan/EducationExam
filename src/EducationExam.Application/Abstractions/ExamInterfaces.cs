@@ -5,6 +5,17 @@ namespace EducationExam.Application.Abstractions;
 public interface ISettingsRepository
 {
     Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct);
+    Task<IReadOnlyList<SettingRow>> GetDetailsAsync(CancellationToken ct);
+    /// <summary>Updates existing keys or inserts missing ones, in one transaction.</summary>
+    Task UpsertAsync(IReadOnlyDictionary<string, string> values, DateTime now, CancellationToken ct);
+}
+
+public sealed class SettingRow
+{
+    public string Key { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public DateTime UpdatedAt { get; set; }
 }
 
 public sealed class ExamHeader
