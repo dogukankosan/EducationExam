@@ -58,8 +58,17 @@ tests/EducationExam.Tests         Unit + integration tests
 - Questions used in exams cannot be deleted (archive instead); categories with children/questions cannot be deleted (deactivate instead)
 
 ## AI
-- Multiple free providers behind one interface (Gemini, Groq, OpenRouter …); keys entered by Admin
-- Image generation used only if a provider supports it; otherwise image is added manually
+- Providers: Gemini, Groq, OpenRouter, Mistral, Cerebras — all via one OpenAI-compatible client (`POST {baseUrl}chat/completions`, Bearer key)
+- Admin manages providers: `GET/POST/PUT/DELETE /api/admin/ai-providers`, `GET .../presets` (default URL, suggested model, key page), `POST .../{id}/test`
+  - Keys AES-GCM encrypted in DB, never returned (only `••••last4`); update without key keeps the old one
+  - Base URL optional (preset default), https only; suggested models may become outdated — admin edits the model name
+  - Provider used by questions cannot be deleted (deactivate instead); LastUsedAt / LastError recorded
+- Generation: `POST /api/admin/questions/generate` `{categoryId, difficultyId, count (1–10), topic?}`, synchronous
+  - Active providers tried by priority (lower number first, then id); on error/quota/invalid JSON the next one is tried; every attempt returned
+  - JSON mode requested; if a model rejects `response_format` the request is retried once without it
+  - Options shuffled server-side (models favour some letters) unless an option refers to others ("A ve B", "Hiçbiri")
+  - Same validation + duplicate checks as JSON import; saved as Draft, Source = Ai, AiProviderId set → admin approval required
+- Image generation postponed (images added manually); candidate: Cloudflare Workers AI (FLUX)
 
 ## Exams
 - 20 questions, 60 minutes, randomly drawn from the published pool by chosen categories + difficulty

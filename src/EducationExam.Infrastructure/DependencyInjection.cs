@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddSingleton<ILeagueRepository, LeagueRepository>();
         services.AddSingleton<IImageProcessor, Files.SkiaImageProcessor>();
         services.AddSingleton<IFileStorage, Files.LocalFileStorage>();
+        services.AddSingleton<IAiProviderRepository, AiProviderRepository>();
+        services.AddHttpClient<IAiChatClient, Ai.OpenAiCompatibleChatClient>(c => c.Timeout = TimeSpan.FromSeconds(90));
 
         services.AddSingleton<IUserSessionValidator, UserSessionValidator>();
         services.AddSingleton<IApiKeyValidator, ApiKeyValidator>();

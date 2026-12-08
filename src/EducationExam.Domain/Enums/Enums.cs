@@ -37,5 +37,7 @@ public enum AiProviderType : byte
 {
     Gemini = 1,
     Groq = 2,
-    OpenRouter = 3
+    OpenRouter = 3,
+    Mistral = 4,
+    Cerebras = 5
 }

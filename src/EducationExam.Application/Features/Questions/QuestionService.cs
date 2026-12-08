@@ -18,6 +18,10 @@ public interface IQuestionService
     Task<Result<BulkStatusResult>> SetStatusAsync(BulkStatusRequest request, CancellationToken ct);
     Task<Result> DeleteAsync(int id, CancellationToken ct);
     Task<Result<QuestionImportResult>> ImportAsync(QuestionImportRequest request, CancellationToken ct);
+
+    /// <summary>Validates, de-duplicates and inserts items as drafts (shared by JSON import and AI generation).</summary>
+    Task<QuestionImportResult> ImportDraftsAsync(
+        IReadOnlyList<QuestionImportItem> items, QuestionSource source, int? aiProviderId, CancellationToken ct);
 }
 
 public sealed class QuestionService(
@@ -164,6 +168,12 @@ public sealed class QuestionService(
         if (items.Count > MaxImportCount)
             return Error.Validation(new Dictionary<string, string[]> { ["Questions"] = [$"Tek seferde en fazla {MaxImportCount} soru aktarılabilir."] });
 
+        return await ImportDraftsAsync(items, QuestionSource.Import, null, ct);
+    }
+
+    public async Task<QuestionImportResult> ImportDraftsAsync(
+        IReadOnlyList<QuestionImportItem> items, QuestionSource source, int? aiProviderId, CancellationToken ct)
+    {
         var index = await categoryService.GetIndexAsync(ct);
         var difficulties = await categoryService.GetDifficultyMapAsync(ct);
         var trCompare = StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
@@ -205,7 +215,8 @@ public sealed class QuestionService(
             var question = Map(save, new Question
             {
                 Status = QuestionStatus.Draft,
-                Source = QuestionSource.Import,
+                Source = source,
+                AiProviderId = aiProviderId,
                 CreatedByUserId = userId,
                 CreatedAt = now
             });
@@ -231,8 +242,8 @@ public sealed class QuestionService(
         var imported = toInsert.Count == 0 ? 0 : await questions.CreateManyAsync(toInsert, ct);
         categoryService.InvalidateQuestionCounts();
 
-        logger.LogInformation("Admin {AdminId} imported {Imported}/{Received} questions as draft ({Skipped} skipped)",
-            userId, imported, items.Count, items.Count - imported);
+        logger.LogInformation("Admin {AdminId} added {Imported}/{Received} {Source} questions as draft ({Skipped} skipped)",
+            userId, imported, items.Count, source, items.Count - imported);
 
         return new QuestionImportResult(items.Count, imported, items.Count - imported, issues.OrderBy(x => x.Index).ToList());
     }
