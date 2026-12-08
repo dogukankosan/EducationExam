@@ -45,8 +45,8 @@ Load test: 100 users at once ran login → start → 20 answers → finish → r
 - Login: p50 1.6 s, because 100 PBKDF2 hashes (210k iterations) ran on the CPU at the same moment. This is intentional, but it may be slower on a weak hosting CPU.
 - 300 parallel league reads: p95 39 ms, 0 errors.
 
-## 4. Open items (decision needed)
+## 4. Follow-up fixes (same day)
 
-- **Shared classroom IP:** the login limit is 10 per minute per IP. A class behind one NAT IP could hit 429.
-- **League payload:** the league returns every active user (67 KB for 300 users). With thousands of users it should be paged, for example top 100 plus the user's own rank.
-- Admin question search scans with `LIKE`, which is fine up to about 20k questions. Full-text search can be considered later.
+- **Classroom NAT:** login limit raised from 10 to **30 per minute per IP**. Refresh moved to its own policy (**120 per minute per IP**), so filling the login limit no longer blocks refresh. Per-account brute force is still stopped by the 5-attempt lockout. Verified: 30 logins pass, the 31st gets 429, and refresh is unaffected.
+- **League paging:** the API now returns **one page** of the league (`page`, `pageSize` default 50, max 100) plus `me` (the caller's own row), `totalCount` and `activeCount`. The league page has paging, and the home page requests `pageSize=1`. Verified with 306 users: 7 pages, and the user's own row (89th) appears under "…" on page 1 and highlighted on page 2.
+- Still open: admin question search scans with `LIKE`, which is fine up to about 20k questions. Full-text search can be considered later.

@@ -20,6 +20,7 @@ public static class Policies
 public static class RateLimitPolicies
 {
     public const string Login = "login";
+    public const string Refresh = "refresh";
 }
 
 public static class SecuritySetup
@@ -77,7 +78,9 @@ public static class SecuritySetup
         services.AddRateLimiter(options =>
         {
             var permitPerMinute = configuration.GetValue("RateLimiting:PermitPerMinute", 120);
-            var loginPerMinute = configuration.GetValue("RateLimiting:LoginPermitPerMinute", 10);
+            // Per IP: a classroom behind one NAT shares an address. Per-account brute force is stopped by lockout.
+            var loginPerMinute = configuration.GetValue("RateLimiting:LoginPermitPerMinute", 30);
+            var refreshPerMinute = configuration.GetValue("RateLimiting:RefreshPermitPerMinute", 120);
 
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
                 RateLimitPartition.GetFixedWindowLimiter(PartitionKey(ctx), _ => new FixedWindowRateLimiterOptions
@@ -91,6 +94,15 @@ public static class SecuritySetup
                 RateLimitPartition.GetFixedWindowLimiter($"login:{ClientIp(ctx)}", _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = loginPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+
+            // Refresh needs a valid 64-byte random token, so it is not guessable; limit only against floods.
+            options.AddPolicy(RateLimitPolicies.Refresh, ctx =>
+                RateLimitPartition.GetFixedWindowLimiter($"refresh:{ClientIp(ctx)}", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = refreshPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));

@@ -28,7 +28,7 @@ public sealed class AuthController(IAuthService authService) : ApiControllerBase
 
     [HttpPost("refresh")]
     [AllowAnonymous]
-    [EnableRateLimiting(RateLimitPolicies.Login)]
+    [EnableRateLimiting(RateLimitPolicies.Refresh)]
     public async Task<IActionResult> Refresh([FromBody] RefreshRequest? request, CancellationToken ct)
     {
         var token = AuthCookie.IsMobile(Request) ? request?.RefreshToken : Request.Cookies[AuthCookie.Name];

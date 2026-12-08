@@ -4,8 +4,9 @@
     const esc = ui.escapeHtml;
     const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
     const MAX_OFFSET = 104;
+    const PAGE_SIZE = 50;
 
-    const state = { period: 'Weekly', offset: 0 };
+    const state = { period: 'Weekly', offset: 0, page: 1 };
     let me;
 
     function readUrl() {
@@ -60,7 +61,12 @@
         const isAllTime = state.period === 'AllTime';
         document.getElementById('periodNav').classList.toggle('d-none', isAllTime);
         try {
-            const league = await api.get(`/api/league?period=${state.period}&offset=${isAllTime ? 0 : state.offset}`);
+            const league = await api.get(`/api/league?period=${state.period}&offset=${isAllTime ? 0 : state.offset}&page=${state.page}&pageSize=${PAGE_SIZE}`);
+            state.page = league.page;
+            const totalPages = Math.max(1, Math.ceil(league.totalCount / league.pageSize));
+            document.getElementById('leagueFooter').classList.toggle('d-none', totalPages <= 1);
+            document.getElementById('leagueCount').textContent = `Toplam ${league.totalCount} kullanıcı`;
+            document.getElementById('leaguePager').innerHTML = ui.pagerHtml(league.page, totalPages);
             document.getElementById('periodLabel').textContent = periodLabel(league);
             document.getElementById('newerButton').disabled = league.isCurrent;
             document.getElementById('olderButton').disabled = state.offset >= MAX_OFFSET;
@@ -89,10 +95,12 @@
         document.getElementById('periodTabs').addEventListener('change', (e) => {
             state.period = e.target.value;
             state.offset = 0;
+            state.page = 1;
             load();
         });
-        document.getElementById('olderButton').addEventListener('click', () => { state.offset++; load(); });
-        document.getElementById('newerButton').addEventListener('click', () => { state.offset = Math.max(0, state.offset - 1); load(); });
+        document.getElementById('olderButton').addEventListener('click', () => { state.offset++; state.page = 1; load(); });
+        document.getElementById('newerButton').addEventListener('click', () => { state.offset = Math.max(0, state.offset - 1); state.page = 1; load(); });
+        ui.bindPager(document.getElementById('leaguePager'), (p) => { state.page = p; load(); });
         load();
     });
 })();

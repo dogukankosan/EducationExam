@@ -23,7 +23,7 @@ tests/EducationExam.Tests         Unit + integration tests
 - JWT access token: 45 min; refresh token: 7 days, stored hashed in DB, rotated on use
 - Deactivating a user revokes their tokens immediately
 - `X-Api-Key` per client (web, mobile later)
-- Rate limiting: 120 req/min per user (or IP when anonymous); login/refresh 10 req/min per IP
+- Rate limiting: 120 req/min per user (or IP when anonymous); login 30 req/min per IP (a classroom behind one NAT IP fits; per-account brute force is stopped by lockout); refresh 120 req/min per IP (separate policy). Configurable: `RateLimiting:PermitPerMinute`, `LoginPermitPerMinute`, `RefreshPermitPerMinute`
 - Lockout: 5 wrong passwords → 15 min. The attempt is counted atomically in SQL *before* the password check, so parallel guesses cannot exceed the limit
 - Requests over the 10 MB body limit return 413 (not 500)
 - Test report: `docs/TEST_REPORT.md`
@@ -89,7 +89,7 @@ tests/EducationExam.Tests         Unit + integration tests
 - Weekly league resets Monday 00:00; monthly and all-time rankings too
 - Shows solved count, correct/wrong, points per user
 - Ranking: score desc, then net desc (ties share rank); all active users listed (0 if no exams); only finished exams count
-- `GET /api/league?period=Weekly|Monthly|AllTime&offset=N` (offset = previous periods)
+- `GET /api/league?period=Weekly|Monthly|AllTime&offset=N&page=P&pageSize=S` (offset = previous periods; pageSize default 50, max 100). Returns one page of `entries` plus `me` (caller's own row, always), `totalCount`, `activeCount` (users with exams in the period), `page`, `pageSize`. Full standings are cached 30 s server-side
 - `GET /api/league/users/{id}`: user stats (period totals/ranks, per-category success, last 10 exams) visible to all users, read-only, no answers
 
 ## Web UI

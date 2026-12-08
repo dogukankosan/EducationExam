@@ -78,7 +78,7 @@
         box.innerHTML = `
             <div class="d-flex align-items-center gap-3 mb-3">
                 <div class="display-6 fw-semibold">${me.rank}.</div>
-                <div class="small text-body-secondary">sıradasın<br>${league.entries.filter((e) => e.examCount > 0).length} kişi arasında</div>
+                <div class="small text-body-secondary">sıradasın<br>${league.activeCount} kişi arasında</div>
             </div>
             <div class="row text-center g-2 small">
                 <div class="col-4"><div class="fw-semibold fs-5">${ui.formatNumber(me.score)}</div>Puan</div>
@@ -108,7 +108,7 @@
 
     App.onReady(async () => {
         loadRules();
-        api.get('/api/league').then(renderWeekly).catch(() => {
+        api.get('/api/league?pageSize=1').then(renderWeekly).catch(() => {
             document.getElementById('weeklySummary').innerHTML = '<p class="text-danger small mb-0">Lig bilgisi alınamadı.</p>';
         });
         api.get('/api/exams?pageSize=5').then(renderRecent).catch(() => {

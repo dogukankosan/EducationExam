@@ -13,7 +13,7 @@ public sealed record LeagueEntryDto(
 
 public sealed record LeagueDto(
     string Period, int Offset, DateTime? PeriodStart, DateTime? PeriodEnd, bool IsCurrent, DateTime? NextResetAt,
-    IReadOnlyList<LeagueEntryDto> Entries, LeagueEntryDto? Me);
+    IReadOnlyList<LeagueEntryDto> Entries, LeagueEntryDto? Me, int TotalCount, int ActiveCount, int Page, int PageSize);
 
 public sealed record CategoryStatDto(
     int CategoryId, string CategoryPath, int CorrectCount, int WrongCount, int BlankCount, decimal Score, decimal SuccessRate);

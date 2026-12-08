@@ -8,7 +8,7 @@ namespace EducationExam.Application.Features.League;
 
 public interface ILeagueService
 {
-    Task<LeagueDto> GetLeagueAsync(LeaguePeriod period, int offset, CancellationToken ct);
+    Task<LeagueDto> GetLeagueAsync(LeaguePeriod period, int offset, int? page, int? pageSize, CancellationToken ct);
     Task<Result<UserStatsDto>> GetUserStatsAsync(int userId, CancellationToken ct);
 }
 
@@ -26,15 +26,33 @@ public sealed class LeagueService(
 {
     private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(30);
 
-    public async Task<LeagueDto> GetLeagueAsync(LeaguePeriod period, int offset, CancellationToken ct)
+    public const int DefaultPageSize = 50;
+    public const int MaxPageSize = 100;
+
+    public async Task<LeagueDto> GetLeagueAsync(LeaguePeriod period, int offset, int? page, int? pageSize, CancellationToken ct)
     {
         if (!Enum.IsDefined(period))
             period = LeaguePeriod.Weekly;
         offset = period == LeaguePeriod.AllTime ? 0 : Math.Clamp(offset, 0, LeaguePeriods.MaxOffset);
 
-        var now = clock.Now;
-        var (start, end) = LeaguePeriods.GetRange(period, offset, now);
+        var (start, end, entries) = await GetEntriesAsync(period, offset, ct);
 
+        // Only one page goes to the client; the caller's own row is always included separately.
+        var size = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+        var totalPages = Math.Max(1, (entries.Count + size - 1) / size);
+        var p = Math.Clamp(page ?? 1, 1, totalPages);
+        var slice = entries.Skip((p - 1) * size).Take(size).ToList();
+
+        var me = currentUser.UserId is { } id ? entries.FirstOrDefault(x => x.UserId == id) : null;
+        var nextReset = offset == 0 && end is not null ? end : null;
+
+        return new LeagueDto(period.ToString(), offset, start, end, offset == 0, nextReset, slice, me, entries.Count, entries.Count(x => x.ExamCount > 0), p, size);
+    }
+
+    /// <summary>Full standings of a period (cached briefly, shared by all users).</summary>
+    private async Task<(DateTime? Start, DateTime? End, List<LeagueEntryDto> Entries)> GetEntriesAsync(LeaguePeriod period, int offset, CancellationToken ct)
+    {
+        var (start, end) = LeaguePeriods.GetRange(period, offset, clock.Now);
         var entries = (await cache.GetOrCreateAsync($"league:{period}:{start:yyyyMMdd}", async e =>
         {
             e.AbsoluteExpirationRelativeToNow = CacheDuration;
@@ -42,11 +60,7 @@ public sealed class LeagueService(
             var rows = await league.GetStandingsAsync(start, end, ct);
             return rows.Select(ToEntry).ToList();
         }))!;
-
-        var me = currentUser.UserId is { } id ? entries.FirstOrDefault(x => x.UserId == id) : null;
-        var nextReset = offset == 0 && end is not null ? end : null;
-
-        return new LeagueDto(period.ToString(), offset, start, end, offset == 0, nextReset, entries, me);
+        return (start, end, entries);
     }
 
     public async Task<Result<UserStatsDto>> GetUserStatsAsync(int userId, CancellationToken ct)
@@ -55,9 +69,9 @@ public sealed class LeagueService(
         if (user is null || (!user.IsActive && !currentUser.IsAdmin))
             return Error.NotFound("Kullanıcı bulunamadı.");
 
-        var weekly = await GetLeagueAsync(LeaguePeriod.Weekly, 0, ct);
-        var monthly = await GetLeagueAsync(LeaguePeriod.Monthly, 0, ct);
-        var allTime = await GetLeagueAsync(LeaguePeriod.AllTime, 0, ct);
+        var weekly = (await GetEntriesAsync(LeaguePeriod.Weekly, 0, ct)).Entries;
+        var monthly = (await GetEntriesAsync(LeaguePeriod.Monthly, 0, ct)).Entries;
+        var allTime = (await GetEntriesAsync(LeaguePeriod.AllTime, 0, ct)).Entries;
 
         var index = await categoryService.GetIndexAsync(ct);
         var categories = (await league.GetCategoryStatsAsync(userId, ct))
@@ -73,9 +87,9 @@ public sealed class LeagueService(
 
         return new UserStatsDto(
             user.Id, user.UserName, user.FullName, ImageUploads.Url(user.AvatarPath),
-            weekly.Entries.FirstOrDefault(x => x.UserId == userId),
-            monthly.Entries.FirstOrDefault(x => x.UserId == userId),
-            allTime.Entries.FirstOrDefault(x => x.UserId == userId),
+            weekly.FirstOrDefault(x => x.UserId == userId),
+            monthly.FirstOrDefault(x => x.UserId == userId),
+            allTime.FirstOrDefault(x => x.UserId == userId),
             categories, recent);
     }
 
