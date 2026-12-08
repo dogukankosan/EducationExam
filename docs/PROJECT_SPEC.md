@@ -52,6 +52,10 @@ tests/EducationExam.Tests         Unit + integration tests
 - No original ÖSYM questions; similar, newly written/generated questions only
 - Sources: manual entry, bulk JSON import (template provided), AI generation
 - Imported and AI-generated questions land as **Draft**; Admin approves → **Published**
+- Bulk import: `POST /api/admin/questions/import` (max 500); template in `docs/question-import-template.json` and `GET /api/admin/questions/import-template` (lists valid category paths). Invalid/duplicate items are skipped and reported
+- Duplicate detection by text hash (trimmed, line endings normalized); archived questions are ignored
+- Category names are compared with Turkish rules (`I`↔`ı`, `İ`↔`i`)
+- Questions used in exams cannot be deleted (archive instead); categories with children/questions cannot be deleted (deactivate instead)
 
 ## AI
 - Multiple free providers behind one interface (Gemini, Groq, OpenRouter …); keys entered by Admin

@@ -1,0 +1,32 @@
+{
+  "questions": [
+    {
+      "category": "KPSS > Tarih",
+      "difficulty": "Kolay",
+      "text": "Osmanlı Devleti hangi yıl kurulmuştur?",
+      "options": {
+        "A": "1071",
+        "B": "1299",
+        "C": "1453",
+        "D": "1517",
+        "E": "1923"
+      },
+      "correctOption": "B",
+      "explanation": "Osmanlı Devleti 1299 yılında Osman Bey tarafından kurulmuştur."
+    },
+    {
+      "categoryId": 5,
+      "difficultyId": 2,
+      "text": "Kategori ve zorluk id ile de verilebilir. Bu örnek sorunun metnidir.",
+      "options": {
+        "A": "Birinci şık",
+        "B": "İkinci şık",
+        "C": "Üçüncü şık",
+        "D": "Dördüncü şık",
+        "E": "Beşinci şık"
+      },
+      "correctOption": "A",
+      "explanation": "Sınav sonunda kullanıcıya gösterilecek çözüm açıklaması."
+    }
+  ]
+}

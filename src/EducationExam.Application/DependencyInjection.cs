@@ -11,6 +11,8 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, ServiceLifetime.Singleton);
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<Features.Users.IUserService, Features.Users.UserService>();
+        services.AddScoped<Features.Categories.ICategoryService, Features.Categories.CategoryService>();
+        services.AddScoped<Features.Questions.IQuestionService, Features.Questions.QuestionService>();
         return services;
     }
 }

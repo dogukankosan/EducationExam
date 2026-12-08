@@ -283,6 +283,9 @@ internal static class SqlParams
     public static DbString Varchar(string? value, int length) =>
         new() { Value = value, IsAnsi = true, Length = length, IsFixedLength = false };
 
+    public static DbString Char(string value) =>
+        new() { Value = value, IsAnsi = true, Length = 1, IsFixedLength = true };
+
     /// <summary>Escapes LIKE wildcards (used with ESCAPE '\').</summary>
     public static string EscapeLike(string value) =>
         value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[");
