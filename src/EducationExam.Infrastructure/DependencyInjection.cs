@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddSingleton<IQuestionRepository, QuestionRepository>();
         services.AddSingleton<ISettingsRepository, SettingsRepository>();
         services.AddSingleton<IExamRepository, ExamRepository>();
+        services.AddSingleton<ILeagueRepository, LeagueRepository>();
 
         services.AddSingleton<IUserSessionValidator, UserSessionValidator>();
         services.AddSingleton<IApiKeyValidator, ApiKeyValidator>();

@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<Features.Questions.IQuestionService, Features.Questions.QuestionService>();
         services.AddSingleton<Features.Settings.ISettingsService, Features.Settings.SettingsService>();
         services.AddScoped<Features.Exams.IExamService, Features.Exams.ExamService>();
+        services.AddScoped<Features.League.ILeagueService, Features.League.LeagueService>();
         return services;
     }
 }

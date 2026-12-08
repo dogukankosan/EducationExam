@@ -77,6 +77,9 @@ tests/EducationExam.Tests         Unit + integration tests
 ## League
 - Weekly league resets Monday 00:00; monthly and all-time rankings too
 - Shows solved count, correct/wrong, points per user
+- Ranking: score desc, then net desc (ties share rank); all active users listed (0 if no exams); only finished exams count
+- `GET /api/league?period=Weekly|Monthly|AllTime&offset=N` (offset = previous periods)
+- `GET /api/league/users/{id}`: user stats (period totals/ranks, per-category success, last 10 exams) visible to all users, read-only, no answers
 
 ## Date & time
 - All timestamps are Turkey local time (Europe/Istanbul, UTC+3), generated in code via `IClock`; the database never generates timestamps
