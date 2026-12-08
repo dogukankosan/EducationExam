@@ -17,7 +17,7 @@ public sealed class SqlConnectionFactory : ISqlConnectionFactory
     {
         var cs = configuration.GetConnectionString("Default");
         if (string.IsNullOrWhiteSpace(cs))
-            throw new InvalidOperationException("Connection string 'Default' is not configured (use dotnet user-secrets).");
+            throw new InvalidOperationException("Connection string 'Default' is not configured (appsettings.Production.json on the server, user-secrets in development).");
 
         ConnectionString = cs;
     }

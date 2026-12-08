@@ -17,7 +17,7 @@ public static class DependencyInjection
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.Issuer) && !string.IsNullOrWhiteSpace(o.Audience), "Jwt:Issuer and Jwt:Audience are required.")
-            .Validate(o => IsBase64OfMinLength(o.SigningKey, 32), "Jwt:SigningKey must be base64 of at least 32 bytes (user-secrets).")
+            .Validate(o => IsBase64OfMinLength(o.SigningKey, 32), "Jwt:SigningKey must be base64 of at least 32 bytes (appsettings.Production.json / user-secrets).")
             .Validate(o => o.AccessTokenMinutes is > 0 and <= 1440, "Jwt:AccessTokenMinutes must be 1-1440.")
             .ValidateOnStart();
 

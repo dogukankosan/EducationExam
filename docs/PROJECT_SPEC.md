@@ -90,6 +90,16 @@ tests/EducationExam.Tests         Unit + integration tests
 - `GET /api/league?period=Weekly|Monthly|AllTime&offset=N` (offset = previous periods)
 - `GET /api/league/users/{id}`: user stats (period totals/ranks, per-category success, last 10 exams) visible to all users, read-only, no answers
 
+## Configuration & deployment
+- Hosting has no shell/PowerShell: everything must work by uploading files
+- Secrets live in `appsettings.Production.json` next to the app (gitignored, `**/appsettings.Production.json`); templates: `appsettings.Production.example.json` in Api and Web
+  - Api: `ConnectionStrings:Default`, `Jwt:SigningKey`, `Encryption:Key`, `Seed:*`, `Cors:AllowedOrigins`; Web: `Api:Key` (= Api `Seed:WebApiKey`)
+  - Environment defaults to Production when `ASPNETCORE_ENVIRONMENT` is unset, so the file is picked up automatically; `dotnet publish` copies it
+  - Development keeps using user-secrets
+  - `Encryption:Key` must never change after AI keys are saved; back the file up
+- Database schema is created/migrated automatically at startup (DbUp); first admin seeded from `Seed:*` if none exists
+  - On shared hosting the DB is usually created from the panel: choose collation `Turkish_100_CI_AS` (Turkish name comparisons rely on it)
+
 ## Dynamic settings
 - Values in `dbo.Settings`; definitions (type, min/max, default, label, unit) in code (`SettingDefinitions`) — only defined keys are editable
 - `GET/PUT /api/admin/settings` (Admin); PUT takes `{"values":{"Key":"value"}}`, invariant numbers ("0.25"), whole batch validated before saving, one transaction, cache invalidated

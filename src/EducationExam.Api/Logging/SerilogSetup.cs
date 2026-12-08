@@ -26,7 +26,7 @@ public static class SerilogSetup
     {
         var connectionString = configuration.GetConnectionString("Default");
         if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException("Connection string 'Default' is not configured (use dotnet user-secrets).");
+            throw new InvalidOperationException("Connection string 'Default' is not configured (appsettings.Production.json on the server, user-secrets in development).");
 
         logger
             .ReadFrom.Configuration(configuration) // minimum levels only (Serilog:MinimumLevel)

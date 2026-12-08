@@ -490,3 +490,6 @@ $RECYCLE.BIN/
 **/Uploads/
 **/Logs/
 
+
+# Production secrets (filled per server, never committed)
+**/appsettings.Production.json

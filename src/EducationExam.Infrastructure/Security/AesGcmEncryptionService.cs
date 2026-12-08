@@ -16,7 +16,7 @@ public sealed class AesGcmEncryptionService : IEncryptionService
     {
         var keyBase64 = configuration["Encryption:Key"];
         if (string.IsNullOrWhiteSpace(keyBase64))
-            throw new InvalidOperationException("Encryption:Key is not configured (use dotnet user-secrets).");
+            throw new InvalidOperationException("Encryption:Key is not configured (appsettings.Production.json on the server, user-secrets in development).");
 
         _key = Convert.FromBase64String(keyBase64);
         if (_key.Length != 32)
