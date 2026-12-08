@@ -37,7 +37,6 @@ public enum AiProviderType : byte
 {
     Gemini = 1,
     Groq = 2,
-    OpenRouter = 3,
-    Mistral = 4,
-    Cerebras = 5
+    OpenRouter = 3
+    // 4 (Mistral) and 5 (Cerebras) were removed: no usable free tier. Do not reuse these values.
 }

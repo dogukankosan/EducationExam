@@ -1,4 +1,4 @@
-using EducationExam.Domain.Entities;
+﻿using EducationExam.Domain.Entities;
 
 namespace EducationExam.Application.Abstractions;
 
@@ -25,7 +25,7 @@ public sealed record AiChatRequest(
 /// <summary>Error is a short, key-free message safe to store and show to admins.</summary>
 public sealed record AiChatResult(bool Success, string? Content, string? Error, TimeSpan Elapsed);
 
-/// <summary>OpenAI-compatible chat completions client (Gemini, Groq, OpenRouter, Mistral, Cerebras).</summary>
+/// <summary>OpenAI-compatible chat completions client (Gemini, Groq, OpenRouter).</summary>
 public interface IAiChatClient
 {
     Task<AiChatResult> CompleteAsync(AiChatRequest request, CancellationToken ct);

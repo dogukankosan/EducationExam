@@ -16,11 +16,9 @@ public static class AiProviderPresets
 {
     public static readonly IReadOnlyList<AiProviderPreset> All =
     [
-        new(AiProviderType.Gemini, "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-2.5-flash", "https://aistudio.google.com/apikey"),
-        new(AiProviderType.Groq, "Groq", "https://api.groq.com/openai/v1/", "llama-3.3-70b-versatile", "https://console.groq.com/keys"),
-        new(AiProviderType.OpenRouter, "OpenRouter", "https://openrouter.ai/api/v1/", "meta-llama/llama-3.3-70b-instruct:free", "https://openrouter.ai/settings/keys"),
-        new(AiProviderType.Mistral, "Mistral", "https://api.mistral.ai/v1/", "mistral-small-latest", "https://console.mistral.ai/api-keys"),
-        new(AiProviderType.Cerebras, "Cerebras", "https://api.cerebras.ai/v1/", "llama-3.3-70b", "https://cloud.cerebras.ai/"),
+        new(AiProviderType.Gemini, "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-3.5-flash-lite", "https://aistudio.google.com/apikey"),
+        new(AiProviderType.Groq, "Groq", "https://api.groq.com/openai/v1/", "openai/gpt-oss-120b", "https://console.groq.com/keys"),
+        new(AiProviderType.OpenRouter, "OpenRouter", "https://openrouter.ai/api/v1/", "google/gemma-4-31b-it:free", "https://openrouter.ai/settings/keys"),
     ];
 
     public static AiProviderPreset For(AiProviderType type) => All.First(p => p.Type == type);

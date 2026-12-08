@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace EducationExam.Infrastructure.Ai;
 
 /// <summary>
-/// POST {baseUrl}chat/completions with a Bearer key. Works for Gemini (OpenAI endpoint), Groq, OpenRouter, Mistral and Cerebras.
+/// POST {baseUrl}chat/completions with a Bearer key. Works for Gemini (OpenAI endpoint), Groq and OpenRouter.
 /// Never throws for provider errors; returns a short, key-free error message instead.
 /// </summary>
 public sealed class OpenAiCompatibleChatClient(HttpClient http, ILogger<OpenAiCompatibleChatClient> logger) : IAiChatClient

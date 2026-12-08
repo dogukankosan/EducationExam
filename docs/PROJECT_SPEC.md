@@ -58,7 +58,7 @@ tests/EducationExam.Tests         Unit + integration tests
 - Questions used in exams cannot be deleted (archive instead); categories with children/questions cannot be deleted (deactivate instead)
 
 ## AI
-- Providers: Gemini, Groq, OpenRouter, Mistral, Cerebras — all via one OpenAI-compatible client (`POST {baseUrl}chat/completions`, Bearer key)
+- Providers: Gemini, Groq, OpenRouter (Mistral/Cerebras removed: no free tier; enum values 4/5 must not be reused) — all via one OpenAI-compatible client (`POST {baseUrl}chat/completions`, Bearer key)
 - Admin manages providers: `GET/POST/PUT/DELETE /api/admin/ai-providers`, `GET .../presets` (default URL, suggested model, key page), `POST .../{id}/test`
   - Keys AES-GCM encrypted in DB, never returned (only `••••last4`); update without key keeps the old one
   - Base URL optional (preset default), https only; suggested models may become outdated — admin edits the model name
