@@ -182,6 +182,38 @@
         }
     }
 
+    const REPORT_REASON = {
+        WrongAnswer: 'Cevap anahtarı yanlış', TextError: 'Metinde hata', WrongExplanation: 'Çözüm hatalı', ImageProblem: 'Görsel sorunu', Other: 'Diğer'
+    };
+
+    /** Open user reports of this question (fix the question, then close them in one go). */
+    async function loadReports() {
+        try {
+            const result = await api.get(`/api/admin/question-reports?status=Open&questionId=${idSegment}&pageSize=50`);
+            $('reportsCard').classList.toggle('d-none', !result.totalCount);
+            $('reportsCount').textContent = result.totalCount;
+            $('reportsList').innerHTML = result.items.map((r) => `<li class="list-group-item">
+                <div class="d-flex justify-content-between gap-2"><strong>${esc(REPORT_REASON[r.reason] || r.reason)}</strong>
+                    <span class="text-body-secondary text-nowrap">${ui.formatDateTime(r.createdAt)}</span></div>
+                <div class="text-body-secondary">${esc(r.fullName)}</div>
+                ${r.note ? `<div class="mt-1">${esc(r.note)}</div>` : ''}</li>`).join('');
+        } catch { /* optional panel */ }
+    }
+
+    async function resolveReports(button) {
+        ui.setBusy(button, true);
+        try {
+            const r = await api.put(`/api/admin/question-reports/questions/${idSegment}`, { status: 'Resolved', adminNote: 'Soru düzeltildi.' });
+            ui.toast(`${r.count} bildirim çözüldü olarak kapatıldı.`);
+            await loadReports();
+            App.refreshReportCount();
+        } catch (e) {
+            ui.toast(e.message, 'danger');
+        } finally {
+            ui.setBusy(button, false);
+        }
+    }
+
     App.onReady(async () => {
         if (!isNew && !/^\d+$/.test(idSegment || '')) {
             $('editorLoading').innerHTML = '<div class="alert alert-danger">Geçersiz soru adresi.</div>';
@@ -214,6 +246,8 @@
                 if (file) uploadImage(file);
             });
             $('imageRemove').addEventListener('click', (e) => removeImage(e.currentTarget));
+            $('resolveAllButton').addEventListener('click', (e) => resolveReports(e.currentTarget));
+            loadReports();
         }
 
         // Two submit buttons on create: remember which one was used.

@@ -21,6 +21,7 @@
     let saveChain = Promise.resolve();
     let leaving = false;
     let feedbackMode = false; // Practice / Review: answers are locked and checked immediately
+    let reported = new Set(); // order numbers the user reported as faulty (feedback modes)
 
     const goToResult = () => {
         leaving = true;
@@ -147,7 +148,10 @@
         box.innerHTML = fb
             ? `<div class="alert ${fb.isCorrect ? 'alert-success' : 'alert-danger'} mb-2"><i class="bi bi-${fb.isCorrect ? 'check-circle-fill' : 'x-circle-fill'} me-2"></i>
                    <strong>${fb.isCorrect ? 'Doğru!' : `Yanlış. Doğru cevap: ${fb.correctOption}`}</strong></div>
-               <div class="alert alert-info mb-0"><i class="bi bi-lightbulb me-2"></i><strong>Çözüm:</strong> <span class="question-text">${esc(fb.explanation)}</span></div>`
+               <div class="alert alert-info mb-0"><i class="bi bi-lightbulb me-2"></i><strong>Çözüm:</strong> <span class="question-text">${esc(fb.explanation)}</span></div>
+               <div class="text-end mt-2">${reported.has(q.orderNo)
+                   ? '<span class="small text-body-secondary"><i class="bi bi-flag-fill me-1"></i>Bildirildi</span>'
+                   : `<button type="button" class="btn btn-sm btn-link link-warning p-0" data-report="${q.orderNo}"><i class="bi bi-flag me-1"></i>Bu soruda hata mı var? Bildir</button>`}</div>`
             : '';
 
         $('prevButton').disabled = current === 0;
@@ -270,6 +274,15 @@
         });
         $('prevButton').addEventListener('click', () => go(current - 1));
         $('nextButton').addEventListener('click', () => go(current + 1));
+        $('qFeedback').addEventListener('click', async (e) => {
+            const button = e.target.closest('[data-report]');
+            if (!button) return;
+            const orderNo = Number(button.dataset.report);
+            if (await App.reportQuestion(examId, orderNo)) {
+                reported.add(orderNo);
+                if (session.questions[current].orderNo === orderNo) renderQuestion();
+            }
+        });
         $('clearButton').addEventListener('click', () => {
             const selected = session.questions[current].selectedOption;
             if (selected) choose(selected);
@@ -306,6 +319,7 @@
 
         session = view.session;
         feedbackMode = !session.isTimed;
+        if (feedbackMode) reported = new Set(await api.get(`/api/exams/${examId}/reports`).catch(() => []));
         setRemaining(session.remainingSeconds);
         $('examMode').innerHTML = ui.examModeBadge(session.mode) + (session.title ? ` <span class="small fw-semibold">${esc(session.title)}</span>` : '');
         if (feedbackMode) {

@@ -44,6 +44,19 @@
         });
     }
 
+    /** Admin navbar: number of open question reports (non-blocking). */
+    async function showOpenReports() {
+        try {
+            const { count } = await App.api.get('/api/admin/question-reports/open-count');
+            document.querySelectorAll('[data-report-count]').forEach((el) => {
+                el.textContent = count;
+                el.classList.toggle('d-none', !count);
+            });
+        } catch { /* badge is optional */ }
+    }
+
+    App.refreshReportCount = showOpenReports;
+
     function run(user) {
         readyUser = user;
         isReady = true;
@@ -87,6 +100,7 @@
             try { await App.ui.saveTheme(next); } catch (e) { App.ui.toast(e.message, 'danger'); }
         });
         document.getElementById('logoutButton')?.addEventListener('click', () => App.auth.logout());
+        if (user.role === 'Admin') showOpenReports();
 
         run(user);
     });

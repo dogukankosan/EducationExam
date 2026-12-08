@@ -51,6 +51,22 @@ public static class ExamModes
     public static bool HasInstantFeedback(this ExamMode mode) => mode is ExamMode.Practice or ExamMode.Review;
 }
 
+public enum ReportReason : byte
+{
+    WrongAnswer = 1,
+    TextError = 2,
+    WrongExplanation = 3,
+    ImageProblem = 4,
+    Other = 5
+}
+
+public enum ReportStatus : byte
+{
+    Open = 1,
+    Resolved = 2,
+    Rejected = 3
+}
+
 public enum AiProviderType : byte
 {
     Gemini = 1,

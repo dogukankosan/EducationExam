@@ -89,6 +89,9 @@ tests/EducationExam.Tests         Unit + integration tests
   - Review ("Yanlışlarım", `mode:"Review"`): untimed like Practice; draws from questions whose latest answer in a finished exam was wrong or blank (still published), optionally filtered by categories; answered correctly → leaves the pool. `GET /api/exams/review-summary` = total + per-category counts
   - Mock (`POST /api/exams/mock {templateId}`): admin-defined template (name, duration 5–300 min, 1–20 sections of category + count, total ≤200). Questions drawn per section without duplicates, ordered by section (`ExamQuestions.SectionNo`); template snapshot stored in `FilterJson` so later template edits don't change old exams. Result shows per-section D/Y/B, net, score. Not enough questions in a section → 409 naming the section
   - Templates: `GET /api/mock-templates` (active, users), `api/admin/mock-templates` CRUD; delete of a used template deactivates it; a category used by a template cannot be deleted
+- Question reports ("Hatalı soru bildir"): `POST /api/exams/{id}/questions/{orderNo}/report {reason, note}` (own exams only, server resolves the question; reasons WrongAnswer, TextError, WrongExplanation, ImageProblem, Other — Other needs a note; note ≤500). One open report per user and question (409). `GET /api/exams/{id}/reports` = order numbers the caller reported
+  - Buttons on the result page and in practice/review feedback
+  - Admin: `GET /api/admin/question-reports?status&questionId&page&pageSize`, `GET .../open-count`, `PUT .../{id} {status: Resolved|Rejected, adminNote}`, `PUT .../questions/{questionId}` closes all open reports of a question. Page `/admin/bildirimler`, open count badge on the "Yönetim" menu, open reports panel on the question editor
 
 ## League
 - Weekly league resets Monday 00:00; monthly and all-time rankings too
@@ -108,6 +111,7 @@ tests/EducationExam.Tests         Unit + integration tests
   - `/admin/yapay-zeka`: question generation form (results incl. provider attempts), provider CRUD with connection test; stored key shown only as hint, empty key on edit keeps it
   - `/admin/kullanicilar`: list/filter, create, edit (role, active), reset password, unlock
   - `/admin/ayarlar`: dynamic settings grouped, only changed values are sent
+  - `/admin/bildirimler`: question reports (open/resolved/rejected tabs, resolve/reject with note, optionally all reports of the question)
   - `/admin/denemeler`: mock exam templates (sections with category + question count, available published count shown)
   - Destructive actions use `App.ui.confirmDialog`
 - Avatars: users upload their own picture on `/profil` (`POST/DELETE /api/me/avatar`); center-cropped square, max 256 px, WebP, `Uploads/Images/Avatars/yyyy/MM`, old file deleted on replace

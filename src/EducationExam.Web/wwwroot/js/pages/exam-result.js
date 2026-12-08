@@ -22,7 +22,13 @@
         return (v > 0 ? '+' : '') + ui.formatNumber(v);
     }
 
-    function questionCard(q) {
+    function reportButton(q, reported) {
+        return reported
+            ? '<button type="button" class="btn btn-sm btn-outline-secondary py-0" disabled><i class="bi bi-flag-fill me-1"></i>Bildirildi</button>'
+            : `<button type="button" class="btn btn-sm btn-outline-warning py-0" data-report="${q.orderNo}" title="Bu soruda hata mı var?"><i class="bi bi-flag me-1"></i>Bildir</button>`;
+    }
+
+    function questionCard(q, reported) {
         const [label, color, icon] = OUTCOME[q.outcome] || OUTCOME.Blank;
         const options = LETTERS.map((L) => {
             const isCorrect = q.correctOption === L;
@@ -39,7 +45,8 @@
                 <span class="fw-semibold">Soru ${q.orderNo}
                     <span class="badge text-bg-${color} ms-2"><i class="bi bi-${icon} me-1"></i>${label}</span></span>
                 <span class="small text-body-secondary">${esc(q.categoryPath)} · ${esc(q.difficultyName)} ·
-                    <span class="fw-semibold text-${color}">${signed(q.earnedPoints)}</span> / ${ui.formatNumber(q.points)} puan</span>
+                    <span class="fw-semibold text-${color}">${signed(q.earnedPoints)}</span> / ${ui.formatNumber(q.points)} puan
+                    ${reportButton(q, reported)}</span>
             </div>
             <div class="card-body">
                 <div class="question-text mb-3">${esc(q.text)}</div>
@@ -53,8 +60,11 @@
 
     App.onReady(async (user) => {
         let view;
+        let reported = new Set();
         try {
-            view = await api.get(`/api/exams/${examId}`);
+            const [v, r] = await Promise.all([api.get(`/api/exams/${examId}`), api.get(`/api/exams/${examId}/reports`).catch(() => [])]);
+            view = v;
+            reported = new Set(r);
         } catch (e) {
             document.getElementById('resultLoading').innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
             return;
@@ -90,7 +100,17 @@
         }
 
         const list = document.getElementById('resultQuestions');
-        list.innerHTML = r.questions.map(questionCard).join('');
+        const mine = r.userId === user.id;
+        list.innerHTML = r.questions.map((q) => questionCard(q, reported.has(q.orderNo))).join('');
+        if (!mine) list.querySelectorAll('[data-report]').forEach((b) => b.remove());
+        list.addEventListener('click', async (e) => {
+            const button = e.target.closest('[data-report]');
+            if (!button) return;
+            const orderNo = Number(button.dataset.report);
+            if (await App.reportQuestion(examId, orderNo)) {
+                button.outerHTML = reportButton({ orderNo }, true);
+            }
+        });
 
         document.getElementById('resultFilter').addEventListener('change', (e) => {
             const value = e.target.value;

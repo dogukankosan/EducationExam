@@ -1,0 +1,52 @@
+@page "/admin/bildirimler"
+@{
+    ViewData["Title"] = "Soru bildirimleri";
+    ViewData["Auth"] = "admin";
+}
+<div class="mb-3">
+    <h1 class="h3 mb-1"><i class="bi bi-flag me-2"></i>Soru bildirimleri</h1>
+    <p class="text-body-secondary mb-0">Kullanıcıların hatalı bulduğu sorular. Soruyu düzeltip bildirimi “Çözüldü” olarak kapatın; yersizse reddedin.</p>
+</div>
+
+<div class="btn-group mb-3 flex-wrap" role="group" aria-label="Durum" id="statusTabs">
+    <input type="radio" class="btn-check" name="status" id="rsOpen" value="Open" autocomplete="off" checked />
+    <label class="btn btn-outline-secondary" for="rsOpen"><i class="bi bi-hourglass-split me-1"></i>Açık</label>
+    <input type="radio" class="btn-check" name="status" id="rsResolved" value="Resolved" autocomplete="off" />
+    <label class="btn btn-outline-secondary" for="rsResolved"><i class="bi bi-check-circle me-1"></i>Çözüldü</label>
+    <input type="radio" class="btn-check" name="status" id="rsRejected" value="Rejected" autocomplete="off" />
+    <label class="btn btn-outline-secondary" for="rsRejected"><i class="bi bi-x-circle me-1"></i>Reddedildi</label>
+    <input type="radio" class="btn-check" name="status" id="rsAll" value="" autocomplete="off" />
+    <label class="btn btn-outline-secondary" for="rsAll">Tümü</label>
+</div>
+
+<div id="reportList" class="d-grid gap-3">
+    <div class="text-center text-body-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor…</div>
+</div>
+<nav aria-label="Sayfalar" class="mt-3"><ul class="pagination pagination-sm justify-content-center mb-0" id="reportPager"></ul></nav>
+
+<div class="modal fade" id="closeModal" tabindex="-1" aria-labelledby="closeModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="closeForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="closeModalTitle">Bildirimi kapat</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert d-none" data-form-alert></div>
+                <label class="form-label" for="adminNote">Not <span class="text-body-secondary small">(isteğe bağlı)</span></label>
+                <textarea class="form-control" id="adminNote" name="adminNote" rows="3" maxlength="500" placeholder="Örn. cevap anahtarı düzeltildi"></textarea>
+                <div class="form-check mt-3 d-none" id="closeAllWrap">
+                    <input class="form-check-input" type="checkbox" id="closeAll" checked />
+                    <label class="form-check-label" for="closeAll">Bu sorunun diğer açık bildirimlerini de kapat (<span id="closeAllCount"></span>)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn btn-primary" id="closeSubmit">Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/admin-reports.js"></script>
+}
