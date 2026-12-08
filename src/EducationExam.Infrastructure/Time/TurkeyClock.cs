@@ -6,6 +6,9 @@ public sealed class TurkeyClock(TimeProvider timeProvider) : IClock
 {
     private static readonly TimeZoneInfo TurkeyTimeZone = ResolveTimeZone();
 
+    /// <summary>Turkey time zone for components created before DI (e.g. logging).</summary>
+    public static TimeZoneInfo Zone => TurkeyTimeZone;
+
     public TimeZoneInfo TimeZone => TurkeyTimeZone;
 
     public DateTimeOffset UtcNow => timeProvider.GetUtcNow();

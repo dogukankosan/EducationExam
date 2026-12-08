@@ -73,5 +73,6 @@ tests/EducationExam.Tests         Unit + integration tests
 - Stored next to the app executable, organized folders:
   - `Uploads/Images/Questions/` (images converted to WebP, resized)
   - `Logs/` (fallback only)
-- Serilog writes to DB; falls back to `Logs/` when DB is unreachable
+- Serilog writes to `dbo.Logs` via custom batched `SqlServerLogSink` (SqlBulkCopy); on failure the batch goes to `Logs/` files and DB is skipped for 30 s (the stock MSSqlServer sink fails silently, so it is not used)
+- Log time is Turkey time (+03:00); properties stored as JSON
 - Every failure point logged, correlation id per request, sensitive data masked
