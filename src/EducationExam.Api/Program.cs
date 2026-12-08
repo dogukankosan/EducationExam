@@ -1,6 +1,8 @@
 ﻿using EducationExam.Api.Errors;
 using EducationExam.Api.Logging;
 using EducationExam.Api.Middleware;
+using EducationExam.Api.Security;
+using EducationExam.Application;
 using EducationExam.Infrastructure;
 using EducationExam.Infrastructure.Persistence;
 using Serilog;
@@ -11,16 +13,22 @@ Log.Logger = SerilogSetup.CreateBootstrapLogger();
 try
 {
     var builder = WebApplication.CreateBuilder(args);
+    builder.WebHost.ConfigureKestrel(o =>
+    {
+        o.AddServerHeader = false;
+        o.Limits.MaxRequestBodySize = 10 * 1024 * 1024; // 10 MB (image uploads)
+    });
 
-    builder.Services.AddSerilog((services, logger) =>
+    builder.Services.AddSerilog((_, logger) =>
         SerilogSetup.Configure(logger, builder.Configuration, builder.Environment));
 
-    builder.Services.AddProblemDetails(options =>
-        options.CustomizeProblemDetails = ctx =>
-            ctx.ProblemDetails.Extensions["correlationId"] = ctx.HttpContext.TraceIdentifier);
+    builder.Services.AddTurkishProblemDetails();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-    builder.Services.AddInfrastructure();
+    builder.Services.AddApplication();
+    builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddApiSecurity(builder.Configuration);
+
     builder.Services.AddControllers();
     builder.Services.AddOpenApi();
 
@@ -31,7 +39,6 @@ try
     app.UseMiddleware<RequestLogContextMiddleware>();
     app.UseExceptionHandler();
     app.UseStatusCodePages();
-
     app.UseSerilogRequestLogging(options =>
     {
         options.GetLevel = (ctx, elapsedMs, ex) =>
@@ -39,12 +46,25 @@ try
             : ctx.Response.StatusCode >= 400 || elapsedMs > 2000 ? LogEventLevel.Warning
             : LogEventLevel.Debug;
     });
+    app.UseMiddleware<SecurityHeadersMiddleware>();
 
     if (app.Environment.IsDevelopment())
-        app.MapOpenApi();
+    {
+        app.MapOpenApi().AllowAnonymous();
+    }
+    else
+    {
+        app.UseHsts();
+        app.UseHttpsRedirection();
+    }
 
-    app.UseHttpsRedirection();
+    app.UseCors();
+    app.UseMiddleware<ApiKeyMiddleware>();
+    app.UseAuthentication();
+    app.UseMiddleware<UserLogContextMiddleware>();
+    app.UseRateLimiter();
     app.UseAuthorization();
+
     app.MapControllers();
 
     await app.RunAsync();

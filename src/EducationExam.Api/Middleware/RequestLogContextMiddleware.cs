@@ -5,7 +5,7 @@ using Serilog.Context;
 namespace EducationExam.Api.Middleware;
 
 /// <summary>
-/// Pushes CorrelationId, ClientIp, RequestPath and UserId into the log context for every request.
+/// Pushes CorrelationId, ClientIp and RequestPath into the log context for every request.
 /// Correlation id is accepted from X-Correlation-Id (validated) or generated, and echoed in the response.
 /// </summary>
 public sealed partial class RequestLogContextMiddleware(RequestDelegate next)
@@ -30,12 +30,10 @@ public sealed partial class RequestLogContextMiddleware(RequestDelegate next)
         if (path.Length > MaxPathLength)
             path = path[..MaxPathLength];
 
-        int? userId = int.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
-
+        // UserId is pushed later by UserLogContextMiddleware (after authentication).
         using (LogContext.PushProperty("CorrelationId", correlationId))
         using (LogContext.PushProperty("ClientIp", context.Connection.RemoteIpAddress?.ToString()))
         using (LogContext.PushProperty("RequestPath", path))
-        using (LogContext.PushProperty("UserId", userId))
         {
             await next(context);
         }

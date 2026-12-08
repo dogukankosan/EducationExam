@@ -23,7 +23,12 @@ tests/EducationExam.Tests         Unit + integration tests
 - JWT access token: 45 min; refresh token: 7 days, stored hashed in DB, rotated on use
 - Deactivating a user revokes their tokens immediately
 - `X-Api-Key` per client (web, mobile later)
-- Rate limiting
+- Rate limiting: 120 req/min per user (or IP when anonymous); login/refresh 10 req/min per IP
+- Lockout: 5 wrong passwords → 15 min
+- Web: refresh token in HttpOnly + Secure + SameSite=Strict cookie (`/api/auth`), never readable by JS. Requires API and UI under the same site (e.g. `api.site.com` + `site.com`)
+- Mobile: header `X-Client: mobile` → refresh token in body
+- Refresh token rotation; reuse of a revoked token revokes all sessions of that user
+- Unauthenticated requests to unknown routes get 401 (route existence is not revealed)
 - Roles: `Admin`, `User` — enforced in API, mirrored in UI (UI hiding is cosmetic only)
 - User id always taken from token, never from request body/route
 - Passwords hashed; critical data (e.g. AI API keys) encrypted (AES)

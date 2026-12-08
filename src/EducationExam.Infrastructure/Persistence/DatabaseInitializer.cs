@@ -29,6 +29,7 @@ public sealed class DatabaseInitializer(
             await EnsureDatabaseAsync(cancellationToken);
             RunMigrations();
             await SeedAdminAsync(cancellationToken);
+            await SeedWebApiClientAsync(cancellationToken);
         }
         catch (Exception ex)
         {
@@ -116,6 +117,28 @@ public sealed class DatabaseInitializer(
             cancellationToken: cancellationToken));
 
         logger.LogInformation("Initial admin user {UserName} created", userName);
+    }
+
+    private async Task SeedWebApiClientAsync(CancellationToken cancellationToken)
+    {
+        var rawKey = configuration["Seed:WebApiKey"];
+        if (string.IsNullOrWhiteSpace(rawKey))
+        {
+            logger.LogWarning("Seed:WebApiKey is not configured; web client API key not seeded");
+            return;
+        }
+
+        var keyHash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(rawKey));
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        var inserted = await connection.ExecuteAsync(new CommandDefinition(
+            """
+            IF NOT EXISTS (SELECT 1 FROM dbo.ApiClients WHERE Name = @name)
+                INSERT INTO dbo.ApiClients (Name, KeyHash, CreatedAt) VALUES (@name, @keyHash, @createdAt)
+            """,
+            new { name = "Web", keyHash, createdAt = clock.Now }, cancellationToken: cancellationToken));
+
+        if (inserted > 0)
+            logger.LogInformation("Web API client seeded");
     }
 
     private sealed class DbUpLogger(ILogger logger) : IUpgradeLog
