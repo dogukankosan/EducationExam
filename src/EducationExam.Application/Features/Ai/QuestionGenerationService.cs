@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using EducationExam.Application.Abstractions;
 using EducationExam.Application.Abstractions.Security;
@@ -94,13 +95,18 @@ public sealed partial class QuestionGenerationService(
                 JsonMode: true, Temperature: 0.8), ct);
 
             var items = chat.Success ? Parse(chat.Content) : null;
-            var failure = !chat.Success ? chat.Error : items is null || items.Count == 0 ? "Yanıt beklenen JSON biçiminde değil." : null;
+            var failure = !chat.Success ? chat.Error : DescribeParseFailure(items, chat.FinishReason);
             var now = clock.Now;
             if (failure is not null)
             {
                 await providers.RecordFailureAsync(provider.Id, failure, now, ct);
                 attempts.Add(new AiAttempt(provider.Name, provider.Model, false, failure, (int)chat.Elapsed.TotalMilliseconds));
-                logger.LogWarning("AI generation failed with provider {ProviderId}: {Error}", provider.Id, failure);
+                if (chat.Success)
+                    // Keep the start of the raw answer so format problems can be diagnosed from dbo.Logs.
+                    logger.LogWarning("AI generation failed with provider {ProviderId}: {Error} | finish_reason={FinishReason} | length={Length} | content={Content}",
+                        provider.Id, failure, chat.FinishReason, chat.Content?.Length ?? 0, Snippet(chat.Content));
+                else
+                    logger.LogWarning("AI generation failed with provider {ProviderId}: {Error}", provider.Id, failure);
                 continue;
             }
 
@@ -165,25 +171,74 @@ public sealed partial class QuestionGenerationService(
         return cleaned.Length == 0 ? null : cleaned;
     }
 
-    /// <summary>Accepts {"questions":[...]} or a bare array, optionally wrapped in markdown fences or extra text.</summary>
+    internal static string? DescribeParseFailure(IReadOnlyList<GeneratedQuestion>? items, string? finishReason) => items switch
+    {
+        null when string.Equals(finishReason, "length", StringComparison.OrdinalIgnoreCase)
+            => "Yanıt yarıda kesildi (model çıktı sınırına ulaştı); daha az soru isteyin.",
+        null => "Yanıt beklenen JSON biçiminde değil.",
+        { Count: 0 } => "Model hiç soru döndürmedi (boş liste veya tanınmayan alanlar).",
+        _ => null
+    };
+
+    private static string Snippet(string? content) =>
+        content is null ? "" : (content.Length > 600 ? content[..600] + "…" : content).ReplaceLineEndings(" ");
+
+    /// <summary>
+    /// Accepts {"questions":[...]} (or another single array property), a bare array or a single question object,
+    /// optionally wrapped in markdown fences or extra text. Options may be an object (A–E) or an array of 5 strings.
+    /// Malformed items are skipped instead of failing the whole answer. Returns null when no JSON can be read.
+    /// </summary>
     internal static IReadOnlyList<GeneratedQuestion>? Parse(string? content)
     {
         if (string.IsNullOrWhiteSpace(content)) return null;
         var start = content.IndexOfAny(['{', '[']);
         var end = Math.Max(content.LastIndexOf('}'), content.LastIndexOf(']'));
         if (start < 0 || end <= start) return null;
-        var json = content[start..(end + 1)];
 
+        JsonNode? root;
         try
         {
-            return json[0] == '['
-                ? JsonSerializer.Deserialize<List<GeneratedQuestion>>(json, JsonOptions)
-                : JsonSerializer.Deserialize<GeneratedEnvelope>(json, JsonOptions)?.Questions;
+            root = JsonNode.Parse(content[start..(end + 1)], documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true });
         }
         catch (JsonException)
         {
             return null;
         }
+
+        var array = root switch
+        {
+            JsonArray a => a,
+            JsonObject o when o.Any(p => p.Key.Equals("questions", StringComparison.OrdinalIgnoreCase))
+                => o.First(p => p.Key.Equals("questions", StringComparison.OrdinalIgnoreCase)).Value as JsonArray,
+            JsonObject o when o.ContainsKey("text") || o.ContainsKey("Text") => new JsonArray(o.DeepClone()),
+            JsonObject o => o.Select(p => p.Value).OfType<JsonArray>().FirstOrDefault(),
+            _ => null
+        };
+        if (array is null) return [];
+
+        var result = new List<GeneratedQuestion>(array.Count);
+        foreach (var node in array.OfType<JsonObject>())
+        {
+            try
+            {
+                var item = (JsonObject)node.DeepClone();
+                var optionsKey = item.Select(p => p.Key).FirstOrDefault(k => k.Equals("options", StringComparison.OrdinalIgnoreCase));
+                if (optionsKey is not null && item[optionsKey] is JsonArray opts)
+                {
+                    var map = new JsonObject();
+                    for (var i = 0; i < Math.Min(opts.Count, 5); i++)
+                        map[((char)('A' + i)).ToString()] = opts[i]?.DeepClone();
+                    item[optionsKey] = map;
+                }
+                if (item.Deserialize<GeneratedQuestion>(JsonOptions) is { } q)
+                    result.Add(q);
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+            {
+                // Skip this item; the rest may still be usable.
+            }
+        }
+        return result;
     }
 
     /// <summary>
@@ -214,11 +269,6 @@ public sealed partial class QuestionGenerationService(
 
     [GeneratedRegex(@"\b[A-E]\s*(ve|veya|,)\s*[A-E]\b|\b(hepsi|hiçbiri)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LetterReferenceRegex();
-
-    internal sealed class GeneratedEnvelope
-    {
-        public List<GeneratedQuestion>? Questions { get; set; }
-    }
 
     internal sealed class GeneratedQuestion
     {

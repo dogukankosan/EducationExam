@@ -34,6 +34,36 @@ public class QuestionGenerationParsingTests
         Assert.Null(QuestionGenerationService.Parse(content));
 
     [Fact]
+    public void Parse_accepts_options_array_and_other_array_key()
+    {
+        var items = QuestionGenerationService.Parse(
+            """{"sorular":[{"text":"S","options":["1","2","3","4","5"],"correctOption":"B","explanation":"x"},]}""");
+
+        var q = Assert.Single(items!);
+        Assert.Equal("2", q.Options!.B);
+        Assert.Equal("5", q.Options.E);
+    }
+
+    [Fact]
+    public void Parse_skips_malformed_items_and_keeps_the_rest()
+    {
+        var items = QuestionGenerationService.Parse(
+            """{"questions":[{"text":"Bad","options":{"A":"1"},"correctOption":3},{"text":"Good","options":{"A":"1","B":"2","C":"3","D":"4","E":"5"},"correctOption":"A","explanation":"x"}]}""");
+
+        Assert.Equal("Good", Assert.Single(items!).Text);
+    }
+
+    [Fact]
+    public void Empty_list_and_truncation_get_distinct_messages()
+    {
+        Assert.Empty(QuestionGenerationService.Parse("""{"questions":[]}""")!);
+        Assert.Contains("hiç soru", QuestionGenerationService.DescribeParseFailure([], "stop"));
+        Assert.Contains("yarıda kesildi", QuestionGenerationService.DescribeParseFailure(null, "length"));
+        Assert.Contains("JSON", QuestionGenerationService.DescribeParseFailure(null, "stop"));
+        Assert.Null(QuestionGenerationService.DescribeParseFailure(QuestionGenerationService.Parse(Envelope), "stop"));
+    }
+
+    [Fact]
     public void Shuffle_keeps_correct_answer_text()
     {
         var q = QuestionGenerationService.Parse(Envelope)![0];

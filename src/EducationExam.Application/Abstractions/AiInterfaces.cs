@@ -22,8 +22,8 @@ public interface IAiProviderRepository
 public sealed record AiChatRequest(
     string BaseUrl, string ApiKey, string Model, string SystemPrompt, string UserPrompt, bool JsonMode, double Temperature);
 
-/// <summary>Error is a short, key-free message safe to store and show to admins.</summary>
-public sealed record AiChatResult(bool Success, string? Content, string? Error, TimeSpan Elapsed);
+/// <summary>Error is a short, key-free message safe to store and show to admins. FinishReason as reported by the provider ("stop", "length"…).</summary>
+public sealed record AiChatResult(bool Success, string? Content, string? Error, TimeSpan Elapsed, string? FinishReason = null);
 
 /// <summary>OpenAI-compatible chat completions client (Gemini, Groq, OpenRouter).</summary>
 public interface IAiChatClient

@@ -29,10 +29,10 @@ public sealed class OpenAiCompatibleChatClient(HttpClient http, ILogger<OpenAiCo
             if ((int)status is < 200 or > 299)
                 return Fail(Describe(status, body, request.ApiKey), sw);
 
-            var content = ExtractContent(body);
+            var (content, finishReason) = ExtractContent(body);
             return content is null
-                ? Fail("Sağlayıcı boş veya beklenmeyen bir yanıt döndürdü.", sw)
-                : new AiChatResult(true, content, null, sw.Elapsed);
+                ? Fail("Sağlayıcı boş veya beklenmeyen bir yanıt döndürdü." + (finishReason is null ? "" : $" (finish_reason: {finishReason})"), sw)
+                : new AiChatResult(true, content, null, sw.Elapsed, finishReason);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -71,17 +71,20 @@ public sealed class OpenAiCompatibleChatClient(HttpClient http, ILogger<OpenAiCo
         return (resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
     }
 
-    private static string? ExtractContent(string body)
+    private static (string? Content, string? FinishReason) ExtractContent(string body)
     {
         try
         {
-            var node = JsonNode.Parse(body);
-            var content = node?["choices"]?[0]?["message"]?["content"];
-            return content?.GetValueKind() == JsonValueKind.String ? content.GetValue<string>() : null;
+            var choice = JsonNode.Parse(body)?["choices"]?[0];
+            var content = choice?["message"]?["content"];
+            var finish = choice?["finish_reason"];
+            return (
+                content?.GetValueKind() == JsonValueKind.String ? content.GetValue<string>() : null,
+                finish?.GetValueKind() == JsonValueKind.String ? finish.GetValue<string>() : null);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
-            return null;
+            return (null, null);
         }
     }
 
