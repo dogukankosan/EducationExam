@@ -4,6 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorPages(o => o.Conventions.ConfigureFilter(new Microsoft.AspNetCore.Mvc.IgnoreAntiforgeryTokenAttribute()));
 builder.Services.AddApiProxy(builder.Configuration);
+EducationExam.Web.Logging.ApiLogging.AddApiLogging(builder);
 builder.Services.AddHttpClient(ApiHealthCheck.ClientName, c =>
 {
     c.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]!.TrimEnd('/') + "/");

@@ -21,6 +21,7 @@ public static class RateLimitPolicies
 {
     public const string Login = "login";
     public const string Refresh = "refresh";
+    public const string ClientLogs = "client-logs";
 }
 
 public static class SecuritySetup
@@ -103,6 +104,15 @@ public static class SecuritySetup
                 RateLimitPartition.GetFixedWindowLimiter($"refresh:{ClientIp(ctx)}", _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = refreshPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }));
+
+            // Client error reports: a broken page must not be able to flood dbo.Logs.
+            options.AddPolicy(RateLimitPolicies.ClientLogs, ctx =>
+                RateLimitPartition.GetFixedWindowLimiter($"client-logs:{ClientIp(ctx)}", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = configuration.GetValue("RateLimiting:ClientLogPermitPerMinute", 20),
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));

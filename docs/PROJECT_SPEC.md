@@ -176,4 +176,7 @@ tests/EducationExam.Tests         Unit + integration tests
   - Served publicly at `/uploads/...` (only `.webp`, 1-year immutable cache, nosniff, no directory listing); random GUID names
 - Serilog writes to `dbo.Logs` via custom batched `SqlServerLogSink` (SqlBulkCopy); on failure the batch goes to `Logs/` files and DB is skipped for 30 s (the stock MSSqlServer sink fails silently, so it is not used)
 - Log time is Turkey time (+03:00); properties stored as JSON
+- Client errors also land in `dbo.Logs` via `POST /api/client-logs` (anonymous, API key, ≤64 KB, ≤20 entries, 20 req/min per IP — `RateLimiting:ClientLogPermitPerMinute`):
+  - Browser: `js/core/00-errors.js` reports uncaught errors / unhandled rejections (≤10 per page, de-duplicated; API errors and extension noise skipped) → `Client "browser" error`
+  - Web server: its own Warning+ logs are queued and sent in batches (`Logging/ApiLogging.cs`) → `Client "web" error`; if the API is unreachable they go to `{UI}/Logs/web-yyyyMMdd.txt` (30 days)
 - Every failure point logged, correlation id per request, sensitive data masked

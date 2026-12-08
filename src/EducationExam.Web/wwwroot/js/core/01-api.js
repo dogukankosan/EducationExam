@@ -12,6 +12,7 @@
     class ApiError extends Error {
         constructor(status, problem) {
             super(problem?.title || (status === 0 ? 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.' : 'Beklenmeyen bir hata oluştu.'));
+            this.name = 'ApiError';
             this.status = status;
             this.code = problem?.code || null;
             this.errors = problem?.errors || null;
