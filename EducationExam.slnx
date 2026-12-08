@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EducationExam.Api/EducationExam.Api.csproj" />
+    <Project Path="src/EducationExam.Application/EducationExam.Application.csproj" />
+    <Project Path="src/EducationExam.Domain/EducationExam.Domain.csproj" />
+    <Project Path="src/EducationExam.Infrastructure/EducationExam.Infrastructure.csproj" />
+    <Project Path="src/EducationExam.Web/EducationExam.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EducationExam.Tests/EducationExam.Tests.csproj" />
+  </Folder>
+</Solution>

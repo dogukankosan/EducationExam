@@ -1,0 +1,72 @@
+# EducationExam — Project Specification
+
+KPSS / MSÜ exam preparation platform. Code in English, UI in Turkish only.
+
+## Stack
+- .NET 10 (`net10.0`), ASP.NET Core Web API + separate static Web UI (HTML, CSS, Bootstrap 5.3, vanilla JS)
+- MS SQL Server 2025 (`.\SQL2025`), Dapper for data access
+- Serilog, FluentValidation, JWT
+- Mobile client planned later → all business logic lives in API + DB; UI JS only for UX
+
+## Architecture
+```
+src/EducationExam.Domain          Entities, enums, constants (no dependencies)
+src/EducationExam.Application     Services, DTOs, validators, interfaces, business rules
+src/EducationExam.Infrastructure  Dapper repositories, JWT, hashing/encryption, AI providers, image processing
+src/EducationExam.Api             Controllers, auth, role policies, API key, rate limiting, logging, error handling
+src/EducationExam.Web             Static UI (minified/bundled), Turkish only
+database/                         Versioned SQL scripts (indexes, constraints)
+tests/EducationExam.Tests         Unit + integration tests
+```
+
+## Security
+- JWT access token: 45 min; refresh token: 7 days, stored hashed in DB, rotated on use
+- Deactivating a user revokes their tokens immediately
+- `X-Api-Key` per client (web, mobile later)
+- Rate limiting
+- Roles: `Admin`, `User` — enforced in API, mirrored in UI (UI hiding is cosmetic only)
+- User id always taken from token, never from request body/route
+- Passwords hashed; critical data (e.g. AI API keys) encrypted (AES)
+- Password rule: min 8 chars, upper + lower + digit
+- Secrets (connection string, JWT key, AI keys) never committed → `dotnet user-secrets` locally
+- Custom 400 / 403 / 404 / 500 pages
+
+## Users
+- Only Admin creates users (no self-registration). Admin can edit, activate/deactivate.
+- Users can see each other's league stats, but cannot act for another user.
+- Admin sees everything and can also take exams.
+- Each user can choose theme (light / dark).
+
+## Questions
+- 5 options (A–E), one correct answer, mandatory explanation, optional image
+- Difficulty: Easy (1 pt), Medium (3 pt), Hard (5 pt)
+- Categories (hierarchical, admin-managed):
+  - MSÜ: Türkçe, Matematik, Fen (Fizik/Kimya/Biyoloji), Sosyal (Tarih/Coğrafya/Felsefe/Din)
+  - KPSS: Türkçe, Matematik, Tarih, Coğrafya, Vatandaşlık, Güncel Bilgiler
+  - Genel Kültür
+- No original ÖSYM questions; similar, newly written/generated questions only
+- Sources: manual entry, bulk JSON import (template provided), AI generation
+- Imported and AI-generated questions land as **Draft**; Admin approves → **Published**
+
+## AI
+- Multiple free providers behind one interface (Gemini, Groq, OpenRouter …); keys entered by Admin
+- Image generation used only if a provider supports it; otherwise image is added manually
+
+## Exams
+- 20 questions, 60 minutes, randomly drawn from the published pool by chosen categories + difficulty
+- Mixed difficulty: each question scored by its own difficulty
+- Scoring: correct = +points, wrong = −points/4 (of that question), blank = 0
+- Timer is server-side; page refresh resumes where the user left; auto-finish on timeout
+- Server validates: single answer per question, answers only within active exam and time window, exam ownership
+- Result page: score, net (correct − wrong/4), per-question correct answer and explanation of the mistake
+
+## League
+- Weekly league resets Monday 00:00; monthly and all-time rankings too
+- Shows solved count, correct/wrong, points per user
+
+## Files & logging
+- Stored next to the app executable, organized folders:
+  - `Uploads/Images/Questions/` (images converted to WebP, resized)
+  - `Logs/` (fallback only)
+- Serilog writes to DB; falls back to `Logs/` when DB is unreachable
+- Every failure point logged, correlation id per request, sensitive data masked
