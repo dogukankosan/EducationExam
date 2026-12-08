@@ -143,5 +143,48 @@
         btn.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
     });
 
-    App.ui = { escapeHtml, formatDateTime, formatDate, formatNumber, toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme };
+    /** 754 -> "12 dk 34 sn" */
+    function formatDuration(seconds) {
+        const s = Math.max(0, Math.round(seconds || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        return (h ? `${h} sa ` : '') + (h || m ? `${m} dk ` : '') + `${sec} sn`;
+    }
+
+    /** 754 -> "12:34" (or "1:02:34") */
+    function formatClock(seconds) {
+        const s = Math.max(0, Math.floor(seconds));
+        const h = Math.floor(s / 3600);
+        const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    const EXAM_STATUS = {
+        InProgress: ['Devam ediyor', 'warning'],
+        Completed: ['Tamamlandı', 'success'],
+        TimedOut: ['Süre doldu', 'secondary']
+    };
+
+    function examStatusBadge(status) {
+        const [text, color] = EXAM_STATUS[status] || [status, 'secondary'];
+        return `<span class="badge text-bg-${color}">${escapeHtml(text)}</span>`;
+    }
+
+    /** CSP forbids style attributes in markup; widths are set from data-width after rendering. */
+    function applyWidths(root) {
+        (root || document).querySelectorAll('[data-width]').forEach((el) => {
+            el.style.width = Math.max(0, Math.min(100, Number(el.dataset.width) || 0)) + '%';
+        });
+    }
+
+    function emptyState(icon, text) {
+        return `<div class="text-center text-body-secondary py-4"><i class="bi bi-${icon} fs-2 d-block mb-2"></i>${escapeHtml(text)}</div>`;
+    }
+
+    App.ui = {
+        escapeHtml, formatDateTime, formatDate, formatNumber, formatDuration, formatClock, examStatusBadge, applyWidths, emptyState,
+        toast, setBusy, showAlert, showErrors, clearErrors, bindForm, applyTheme, saveTheme
+    };
 })();

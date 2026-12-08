@@ -93,7 +93,11 @@ tests/EducationExam.Tests         Unit + integration tests
 ## Web UI
 - Browser talks only to the Web site; Web proxies `/api/*` and `/uploads/*` to the API (YARP) and adds `X-Api-Key` server-side (key never reaches the browser)
   - Web sets `X-Forwarded-For`; API honours it only for clients with `ApiClients.IsTrustedProxy = 1` (Web), so per-IP rate limits, lockouts and logs see the real IP
-- Razor Pages provide the layout only; all data via JS → API. Pages: `/giris`, `/sifre-degistir`, `/profil`, `/hata/{code}` (+ exam/league/admin pages in later phases)
+- Razor Pages provide the layout only; all data via JS → API. Pages: `/giris`, `/sifre-degistir`, `/profil`, `/hata/{code}`, `/` (start exam), `/sinav/{id}`, `/sinav/{id}/sonuc`, `/sinavlarim`, `/lig`, `/lig/kullanici/{id}` (admin pages in a later phase)
+- Exam screen: remaining time from the API (monotonic local countdown, re-synced every 60 s and on tab focus); each answer saved immediately, saves serialized; clicking the chosen option again clears it; keys A–E / ← →
+  - When time runs out the client waits for the server to close the exam (status TimedOut) instead of finishing it itself
+- CSP also forbids `style="..."` in markup: dynamic widths use `data-width` + `App.ui.applyWidths`
+- League: users without exams in the period are shown without rank/medal
 - Access token in localStorage (shared by tabs); refresh serialized across tabs with the Web Locks API (API rotates refresh tokens and detects reuse)
 - `<body data-auth="user|admin|anon">`: JS checks session/role before showing content (API enforces anyway); must-change-password users are sent to `/sifre-degistir`
 - Theme: applied before first paint (`theme-init.js`), saved to the user via `PUT /api/me/theme`

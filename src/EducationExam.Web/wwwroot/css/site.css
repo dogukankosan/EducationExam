@@ -19,3 +19,77 @@ body.auth-pending main {
 .text-break-anywhere {
     overflow-wrap: anywhere;
 }
+.min-w-160 {
+    min-width: 160px;
+}
+
+.progress-thin {
+    height: 6px;
+}
+
+/* Exam screen */
+.exam-bar {
+    top: 56px; /* below the sticky navbar */
+    z-index: 1019;
+}
+
+.question-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.card-body > .question-text:first-child {
+    font-size: 1.1rem;
+}
+
+.option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .65rem .9rem;
+}
+
+.option-letter {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    font-weight: 600;
+}
+
+.option-text {
+    overflow-wrap: anywhere;
+}
+
+.question-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: .4rem;
+}
+
+.question-grid .btn {
+    padding: .3rem 0;
+}
+
+.question-grid .btn.current {
+    outline: 3px solid var(--bs-warning);
+    outline-offset: 1px;
+}
+
+.legend-box {
+    display: inline-block;
+    width: .8rem;
+    height: .8rem;
+    border-radius: .2rem;
+    margin-right: .3rem;
+    vertical-align: -1px;
+}
+
+/* League */
+.medal-1 { color: #d4a017; font-size: 1.2rem; }
+.medal-2 { color: #a8a9ad; font-size: 1.2rem; }
+.medal-3 { color: #b87333; font-size: 1.2rem; }

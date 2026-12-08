@@ -1,0 +1,47 @@
+@page "/lig"
+@{
+    ViewData["Title"] = "Lig";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-trophy me-2"></i>Lig</h1>
+        <p class="text-body-secondary mb-0 small" id="periodInfo">&nbsp;</p>
+    </div>
+    <div class="btn-group" role="group" aria-label="Dönem" id="periodTabs">
+        <input type="radio" class="btn-check" name="period" id="pWeekly" value="Weekly" checked />
+        <label class="btn btn-outline-primary" for="pWeekly">Haftalık</label>
+        <input type="radio" class="btn-check" name="period" id="pMonthly" value="Monthly" />
+        <label class="btn btn-outline-primary" for="pMonthly">Aylık</label>
+        <input type="radio" class="btn-check" name="period" id="pAllTime" value="AllTime" />
+        <label class="btn btn-outline-primary" for="pAllTime">Tüm zamanlar</label>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center" id="periodNav">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="olderButton"><i class="bi bi-chevron-left"></i> Önceki</button>
+        <span class="fw-semibold" id="periodLabel"></span>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="newerButton">Sonraki <i class="bi bi-chevron-right"></i></button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-center">#</th>
+                    <th scope="col">Kullanıcı</th>
+                    <th scope="col" class="text-center">Sınav</th>
+                    <th scope="col" class="text-center d-none d-md-table-cell">D / Y / B</th>
+                    <th scope="col" class="text-end">Net</th>
+                    <th scope="col" class="text-end">Puan</th>
+                    <th scope="col" class="text-end d-none d-sm-table-cell">Başarı</th>
+                </tr>
+            </thead>
+            <tbody id="leagueRows">
+                <tr><td colspan="7" class="text-center text-body-secondary py-4"><span class="spinner-border spinner-border-sm me-2"></span>Yükleniyor…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-body-secondary mt-2"><i class="bi bi-info-circle me-1"></i>Sıralama puana göre, eşitlikte nete göre yapılır. Haftalık lig her pazartesi 00:00'da, aylık lig her ayın 1'inde sıfırlanır (Türkiye saati).</p>
+@section Scripts {
+    <script src="/js/pages/league.js"></script>
+}

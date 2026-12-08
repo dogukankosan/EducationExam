@@ -1,0 +1,100 @@
+(() => {
+    'use strict';
+    const { api, ui } = App;
+    const esc = ui.escapeHtml;
+    const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+    const OUTCOME = {
+        Correct: ['Doğru', 'success', 'check-circle-fill'],
+        Wrong: ['Yanlış', 'danger', 'x-circle-fill'],
+        Blank: ['Boş', 'secondary', 'dash-circle']
+    };
+
+    const examId = Number(location.pathname.split('/')[2]);
+
+    function stat(label, value, color, icon) {
+        return `<div class="col-6 col-md-4 col-xl-2"><div class="card h-100 text-center border-${color}-subtle">
+            <div class="card-body py-3"><i class="bi bi-${icon} text-${color} fs-4"></i>
+            <div class="fs-4 fw-semibold">${value}</div><div class="small text-body-secondary">${label}</div></div></div></div>`;
+    }
+
+    function signed(n) {
+        const v = Number(n);
+        return (v > 0 ? '+' : '') + ui.formatNumber(v);
+    }
+
+    function questionCard(q) {
+        const [label, color, icon] = OUTCOME[q.outcome] || OUTCOME.Blank;
+        const options = LETTERS.map((L) => {
+            const isCorrect = q.correctOption === L;
+            const isMine = q.selectedOption === L;
+            const cls = isCorrect ? 'list-group-item-success' : isMine ? 'list-group-item-danger' : '';
+            const mark = isCorrect ? '<i class="bi bi-check-lg ms-auto"></i>' : isMine ? '<i class="bi bi-x-lg ms-auto"></i>' : '';
+            const mine = isMine ? '<span class="badge text-bg-dark ms-2">Senin cevabın</span>' : '';
+            return `<li class="list-group-item d-flex align-items-center gap-2 ${cls}">
+                <span class="option-letter">${L}</span><span class="option-text">${esc(q['option' + L])}</span>${mine}${mark}</li>`;
+        }).join('');
+
+        return `<div class="card border-${color}-subtle" data-outcome="${q.outcome}">
+            <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                <span class="fw-semibold">Soru ${q.orderNo}
+                    <span class="badge text-bg-${color} ms-2"><i class="bi bi-${icon} me-1"></i>${label}</span></span>
+                <span class="small text-body-secondary">${esc(q.categoryPath)} · ${esc(q.difficultyName)} ·
+                    <span class="fw-semibold text-${color}">${signed(q.earnedPoints)}</span> / ${ui.formatNumber(q.points)} puan</span>
+            </div>
+            <div class="card-body">
+                <div class="question-text mb-3">${esc(q.text)}</div>
+                ${q.imageUrl ? `<img src="${esc(q.imageUrl)}" class="img-fluid rounded border mb-3" alt="Soru görseli" loading="lazy">` : ''}
+                <ul class="list-group mb-3">${options}</ul>
+                <div class="alert alert-info mb-0"><i class="bi bi-lightbulb me-2"></i><strong>Çözüm:</strong>
+                    <span class="question-text">${esc(q.explanation)}</span></div>
+            </div>
+        </div>`;
+    }
+
+    App.onReady(async (user) => {
+        let view;
+        try {
+            view = await api.get(`/api/exams/${examId}`);
+        } catch (e) {
+            document.getElementById('resultLoading').innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+            return;
+        }
+        if (!view.isFinished) {
+            location.replace(`/sinav/${examId}`);
+            return;
+        }
+
+        const r = view.result;
+        const owner = r.userId !== user.id ? ` · Kullanıcı: <strong>${esc(r.userName)}</strong>` : '';
+        document.getElementById('resultMeta').innerHTML =
+            `${ui.formatDateTime(r.startedAt)} · Süre: ${ui.formatDuration(r.usedSeconds)} · ${ui.examStatusBadge(r.status)}${owner}`;
+
+        const penalty = Number(r.wrongPenaltyRatio) > 0 ? `Her yanlış, sorunun puanının %${ui.formatNumber(r.wrongPenaltyRatio * 100)}'i kadar düşürür` : 'Yanlışlar puan düşürmez';
+        document.getElementById('resultStats').innerHTML =
+            stat('Doğru', r.correctCount, 'success', 'check-circle') +
+            stat('Yanlış', r.wrongCount, 'danger', 'x-circle') +
+            stat('Boş', r.blankCount, 'secondary', 'dash-circle') +
+            stat('Net', ui.formatNumber(r.net), 'primary', 'bullseye') +
+            stat('Puan', `${ui.formatNumber(r.score)}<span class="fs-6 text-body-secondary"> / ${ui.formatNumber(r.maxScore)}</span>`, 'warning', 'star') +
+            stat('Soru', r.questionCount, 'info', 'list-ol') +
+            `<div class="col-12 small text-body-secondary"><i class="bi bi-info-circle me-1"></i>${penalty}. Net = doğru − yanlış × ${ui.formatNumber(r.wrongPenaltyRatio)}.</div>`;
+
+        const list = document.getElementById('resultQuestions');
+        list.innerHTML = r.questions.map(questionCard).join('');
+
+        document.getElementById('resultFilter').addEventListener('change', (e) => {
+            const value = e.target.value;
+            let visible = 0;
+            list.querySelectorAll('[data-outcome]').forEach((card) => {
+                const show = value === 'all' || card.dataset.outcome === value;
+                card.classList.toggle('d-none', !show);
+                if (show) visible++;
+            });
+            list.querySelector('.filter-empty')?.remove();
+            if (!visible) list.insertAdjacentHTML('beforeend', `<div class="filter-empty">${ui.emptyState('inbox', 'Bu filtrede soru yok.')}</div>`);
+        });
+
+        document.getElementById('resultLoading').classList.add('d-none');
+        document.getElementById('resultView').classList.remove('d-none');
+    });
+})();

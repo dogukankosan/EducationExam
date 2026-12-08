@@ -1,0 +1,74 @@
+@page "/sinav/{id:long}"
+@{
+    ViewData["Title"] = "Sınav";
+}
+<div id="examLoading" class="text-center py-5 text-body-secondary"><span class="spinner-border me-2"></span>Sınav yükleniyor…</div>
+
+<div id="examView" class="d-none">
+    <div class="exam-bar sticky-top bg-body border-bottom py-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="fs-4 fw-semibold font-monospace" id="timer" role="timer" aria-live="off" title="Kalan süre"><i class="bi bi-stopwatch me-1"></i><span>--:--</span></div>
+            <div class="flex-grow-1 min-w-160">
+                <div class="small text-body-secondary mb-1"><span id="answeredCount">0</span> / <span id="questionCount">0</span> cevaplandı</div>
+                <div class="progress progress-thin" role="progressbar" aria-label="İlerleme">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+            </div>
+            <span class="small text-body-secondary d-none d-md-inline" id="saveState"></span>
+            <button type="button" class="btn btn-danger" id="finishButton"><i class="bi bi-flag me-1"></i>Sınavı bitir</button>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-9">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                    <span class="fw-semibold">Soru <span id="qNo"></span></span>
+                    <span class="small text-body-secondary"><span id="qCategory"></span> · <span id="qDifficulty"></span></span>
+                </div>
+                <div class="card-body">
+                    <div class="question-text mb-3" id="qText"></div>
+                    <img id="qImage" class="img-fluid rounded border mb-3 d-none" alt="Soru görseli" />
+                    <div class="d-grid gap-2" id="qOptions" role="radiogroup" aria-label="Şıklar"></div>
+                </div>
+                <div class="card-footer d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" id="prevButton"><i class="bi bi-chevron-left me-1"></i>Önceki</button>
+                    <button type="button" class="btn btn-outline-secondary" id="clearButton"><i class="bi bi-eraser me-1"></i>Boş bırak</button>
+                    <button type="button" class="btn btn-outline-primary" id="nextButton">Sonraki<i class="bi bi-chevron-right ms-1"></i></button>
+                </div>
+            </div>
+            <p class="small text-body-secondary mt-2 mb-0"><i class="bi bi-keyboard me-1"></i>Kısayollar: A–E şık seçer, ← → sorular arasında geçer. Cevaplar anında kaydedilir; sayfayı yenilesen de kaldığın yerden devam edersin.</p>
+        </div>
+        <div class="col-lg-3">
+            <div class="card">
+                <div class="card-header fw-semibold small">Sorular</div>
+                <div class="card-body">
+                    <div class="question-grid" id="questionGrid"></div>
+                    <div class="d-flex gap-3 small text-body-secondary mt-3">
+                        <span><span class="legend-box bg-primary"></span>Cevaplandı</span>
+                        <span><span class="legend-box border"></span>Boş</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="finishModal" tabindex="-1" aria-labelledby="finishModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="finishModalTitle">Sınavı bitir</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body" id="finishModalBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Devam et</button>
+                <button type="button" class="btn btn-danger" id="confirmFinish">Evet, bitir</button>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="/js/pages/exam.js"></script>
+}

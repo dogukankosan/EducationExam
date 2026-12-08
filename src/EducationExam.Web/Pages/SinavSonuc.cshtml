@@ -1,0 +1,34 @@
+@page "/sinav/{id:long}/sonuc"
+@{
+    ViewData["Title"] = "Sınav Sonucu";
+}
+<div id="resultLoading" class="text-center py-5 text-body-secondary"><span class="spinner-border me-2"></span>Sonuç yükleniyor…</div>
+<div id="resultView" class="d-none">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">Sınav sonucu</h1>
+            <p class="text-body-secondary mb-0" id="resultMeta"></p>
+        </div>
+        <a href="/" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Yeni sınav</a>
+    </div>
+
+    <div class="row g-3 mb-4" id="resultStats"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 mb-0">Sorular ve çözümler</h2>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Filtre" id="resultFilter">
+            <input type="radio" class="btn-check" name="filter" id="fAll" value="all" checked />
+            <label class="btn btn-outline-secondary" for="fAll">Tümü</label>
+            <input type="radio" class="btn-check" name="filter" id="fWrong" value="Wrong" />
+            <label class="btn btn-outline-danger" for="fWrong">Yanlış</label>
+            <input type="radio" class="btn-check" name="filter" id="fBlank" value="Blank" />
+            <label class="btn btn-outline-secondary" for="fBlank">Boş</label>
+            <input type="radio" class="btn-check" name="filter" id="fCorrect" value="Correct" />
+            <label class="btn btn-outline-success" for="fCorrect">Doğru</label>
+        </div>
+    </div>
+    <div id="resultQuestions" class="d-grid gap-3"></div>
+</div>
+@section Scripts {
+    <script src="/js/pages/exam-result.js"></script>
+}
