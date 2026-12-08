@@ -88,8 +88,12 @@ tests/EducationExam.Tests         Unit + integration tests
 
 ## Files & logging
 - Stored next to the app executable, organized folders:
-  - `Uploads/Images/Questions/` (images converted to WebP, resized)
+  - `Uploads/Images/Questions/{yyyy}/{MM}/{guid}.webp` (images converted to WebP q80, resized to `Upload.MaxImageWidth`)
   - `Logs/` (fallback only)
+- Image upload: `POST /api/admin/questions/{id}/image` (multipart `file`), `DELETE .../image`; Admin only
+  - Accepted inputs: JPG, PNG, WEBP, GIF, BMP (content-sniffed via SkiaSharp, extension ignored); max `Upload.MaxImageSizeKb`, 40 MP guard, EXIF orientation applied
+  - Replacing/removing an image or deleting the question deletes the file
+  - Served publicly at `/uploads/...` (only `.webp`, 1-year immutable cache, nosniff, no directory listing); random GUID names
 - Serilog writes to `dbo.Logs` via custom batched `SqlServerLogSink` (SqlBulkCopy); on failure the batch goes to `Logs/` files and DB is skipped for 30 s (the stock MSSqlServer sink fails silently, so it is not used)
 - Log time is Turkey time (+03:00); properties stored as JSON
 - Every failure point logged, correlation id per request, sensitive data masked

@@ -90,6 +90,25 @@ public sealed class AdminQuestionsController(IQuestionService questionService, I
     public async Task<IActionResult> Import([FromBody] QuestionImportRequest request, CancellationToken ct) =>
         FromResult(await questionService.ImportAsync(request, ct));
 
+    /// <summary>Uploads/replaces the question image (multipart field "file"). Converted to WebP and resized.</summary>
+    [HttpPost("{id:int}/image")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 10 * 1024 * 1024)]
+    public async Task<IActionResult> UploadImage(
+        int id, IFormFile? file, [FromServices] IQuestionImageService imageService, CancellationToken ct)
+    {
+        if (file is null)
+            return Problem(Application.Common.Error.Validation(new Dictionary<string, string[]> { ["File"] = ["Dosya seçilmedi."] }));
+
+        await using var stream = file.OpenReadStream();
+        return FromResult(await imageService.UploadAsync(id, stream, file.Length, ct));
+    }
+
+    [HttpDelete("{id:int}/image")]
+    public async Task<IActionResult> RemoveImage(int id, [FromServices] IQuestionImageService imageService, CancellationToken ct) =>
+        FromResult(await imageService.RemoveAsync(id, ct));
+
     /// <summary>JSON template for bulk import, including valid category paths and difficulty names.</summary>
     [HttpGet("import-template")]
     public async Task<IActionResult> ImportTemplate(CancellationToken ct)

@@ -23,6 +23,7 @@ public interface IQuestionService
 public sealed class QuestionService(
     IQuestionRepository questions,
     ICategoryService categoryService,
+    IFileStorage storage,
     ICurrentUser currentUser,
     IClock clock,
     IValidator<SaveQuestionRequest> saveValidator,
@@ -149,6 +150,7 @@ public sealed class QuestionService(
             return Error.Conflict("Bu soru sınavlarda kullanıldığı için silinemez. Arşivleyebilirsiniz.");
 
         await questions.DeleteAsync(id, ct);
+        storage.Delete(existing.ImagePath);
         categoryService.InvalidateQuestionCounts();
         logger.LogInformation("Admin {AdminId} deleted question {QuestionId}", currentUser.UserId, id);
         return Result.Success();

@@ -61,6 +61,7 @@ try
     }
 
     app.UseCors();
+    EducationExam.Api.Files.UploadsStaticFiles.UseUploadsStaticFiles(app); // public, before API key / auth (img tags send no headers)
     app.UseMiddleware<ApiKeyMiddleware>();
     app.UseAuthentication();
     app.UseMiddleware<UserLogContextMiddleware>();

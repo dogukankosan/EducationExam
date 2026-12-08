@@ -231,6 +231,14 @@ public sealed class QuestionRepository(ISqlConnectionFactory db) : IQuestionRepo
             """, new { ids, status = (byte)status, userId, now }, cancellationToken: ct));
     }
 
+    public async Task UpdateImagePathAsync(int id, string? imagePath, DateTime now, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition(
+            "UPDATE dbo.Questions SET ImagePath = @imagePath, UpdatedAt = @now WHERE Id = @id",
+            new { id, imagePath, now }, cancellationToken: ct));
+    }
+
     public async Task<bool> IsUsedInExamsAsync(int id, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);

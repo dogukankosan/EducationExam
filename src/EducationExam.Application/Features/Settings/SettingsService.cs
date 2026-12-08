@@ -9,13 +9,18 @@ public static class SettingKeys
     public const string ExamQuestionCount = "Exam.QuestionCount";
     public const string ExamDurationMinutes = "Exam.DurationMinutes";
     public const string WrongPenaltyRatio = "Scoring.WrongPenaltyRatio";
+    public const string MaxImageSizeKb = "Upload.MaxImageSizeKb";
+    public const string MaxImageWidth = "Upload.MaxImageWidth";
 }
 
 public sealed record ExamSettings(int QuestionCount, int DurationMinutes, decimal WrongPenaltyRatio);
 
+public sealed record UploadSettings(int MaxImageSizeKb, int MaxImageWidth);
+
 public interface ISettingsService
 {
     Task<ExamSettings> GetExamSettingsAsync(CancellationToken ct);
+    Task<UploadSettings> GetUploadSettingsAsync(CancellationToken ct);
     void Invalidate();
 }
 
@@ -31,6 +36,14 @@ public sealed class SettingsService(ISettingsRepository settings, IMemoryCache c
             Math.Clamp(GetInt(all, SettingKeys.ExamQuestionCount, 20), 1, 100),
             Math.Clamp(GetInt(all, SettingKeys.ExamDurationMinutes, 60), 1, 600),
             Math.Clamp(GetDecimal(all, SettingKeys.WrongPenaltyRatio, 0.25m), 0m, 1m));
+    }
+
+    public async Task<UploadSettings> GetUploadSettingsAsync(CancellationToken ct)
+    {
+        var all = await GetAllAsync(ct);
+        return new UploadSettings(
+            Math.Clamp(GetInt(all, SettingKeys.MaxImageSizeKb, 5120), 100, 9 * 1024),
+            Math.Clamp(GetInt(all, SettingKeys.MaxImageWidth, 1200), 200, 4000));
     }
 
     public void Invalidate() => cache.Remove(CacheKey);

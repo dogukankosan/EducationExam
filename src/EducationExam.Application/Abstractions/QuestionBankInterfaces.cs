@@ -53,6 +53,8 @@ public interface IQuestionRepository
     /// <summary>Sets status for many questions; approval fields set when publishing. Returns affected count.</summary>
     Task<int> SetStatusAsync(IReadOnlyCollection<int> ids, QuestionStatus status, int userId, DateTime now, CancellationToken ct);
 
+    Task UpdateImagePathAsync(int id, string? imagePath, DateTime now, CancellationToken ct);
+
     Task<bool> IsUsedInExamsAsync(int id, CancellationToken ct);
     Task DeleteAsync(int id, CancellationToken ct);
 }

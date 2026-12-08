@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<Features.Users.IUserService, Features.Users.UserService>();
         services.AddScoped<Features.Categories.ICategoryService, Features.Categories.CategoryService>();
         services.AddScoped<Features.Questions.IQuestionService, Features.Questions.QuestionService>();
+        services.AddScoped<Features.Questions.IQuestionImageService, Features.Questions.QuestionImageService>();
         services.AddSingleton<Features.Settings.ISettingsService, Features.Settings.SettingsService>();
         services.AddScoped<Features.Exams.IExamService, Features.Exams.ExamService>();
         services.AddScoped<Features.League.ILeagueService, Features.League.LeagueService>();
